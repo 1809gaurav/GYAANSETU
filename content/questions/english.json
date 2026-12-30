@@ -1,0 +1,402 @@
+[
+ {
+  "id": "english-001",
+  "subject": "english",
+  "topic": "Synonym",
+  "question": "Choose the synonym of Abundant.",
+  "options": [
+   "Plentiful",
+   "Scarce",
+   "Tiny",
+   "Weak"
+  ],
+  "answer": 0,
+  "explanation": "Abundant means plentiful.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-002",
+  "subject": "english",
+  "topic": "Synonym",
+  "question": "Choose the synonym of Brave.",
+  "options": [
+   "Courageous",
+   "Timid",
+   "Lazy",
+   "Rude"
+  ],
+  "answer": 0,
+  "explanation": "Brave means courageous.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-003",
+  "subject": "english",
+  "topic": "Synonym",
+  "question": "Choose the synonym of Rapid.",
+  "options": [
+   "Slow",
+   "Late",
+   "Calm",
+   "Swift"
+  ],
+  "answer": 3,
+  "explanation": "Rapid means swift.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-004",
+  "subject": "english",
+  "topic": "Synonym",
+  "question": "Choose the synonym of Vacant.",
+  "options": [
+   "Empty",
+   "Crowded",
+   "Busy",
+   "Full"
+  ],
+  "answer": 0,
+  "explanation": "Vacant means empty.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-005",
+  "subject": "english",
+  "topic": "Antonym",
+  "question": "Choose the antonym of Ancient.",
+  "options": [
+   "Modern",
+   "Old",
+   "Historic",
+   "Aged"
+  ],
+  "answer": 0,
+  "explanation": "Modern is the opposite of ancient.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-006",
+  "subject": "english",
+  "topic": "Antonym",
+  "question": "Choose the antonym of Expand.",
+  "options": [
+   "Extend",
+   "Enlarge",
+   "Contract",
+   "Spread"
+  ],
+  "answer": 2,
+  "explanation": "Contract means to become smaller.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-007",
+  "subject": "english",
+  "topic": "Antonym",
+  "question": "Choose the antonym of Victory.",
+  "options": [
+   "Defeat",
+   "Success",
+   "Triumph",
+   "Win"
+  ],
+  "answer": 0,
+  "explanation": "Defeat is the opposite of victory.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-008",
+  "subject": "english",
+  "topic": "Antonym",
+  "question": "Choose the antonym of Generous.",
+  "options": [
+   "Stingy",
+   "Kind",
+   "Liberal",
+   "Gentle"
+  ],
+  "answer": 0,
+  "explanation": "Stingy means unwilling to give.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-009",
+  "subject": "english",
+  "topic": "Article",
+  "question": "Fill in the blank: She is ___ honest officer.",
+  "options": [
+   "a",
+   "an",
+   "the",
+   "no article"
+  ],
+  "answer": 1,
+  "explanation": "Honest begins with a vowel sound.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-010",
+  "subject": "english",
+  "topic": "Article",
+  "question": "Fill in the blank: ___ Ganga is a holy river.",
+  "options": [
+   "A",
+   "An",
+   "No article",
+   "The"
+  ],
+  "answer": 3,
+  "explanation": "River names take the.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-011",
+  "subject": "english",
+  "topic": "Preposition",
+  "question": "Fill in the blank: He is good ___ mathematics.",
+  "options": [
+   "at",
+   "in",
+   "on",
+   "with"
+  ],
+  "answer": 0,
+  "explanation": "The phrase is good at.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-012",
+  "subject": "english",
+  "topic": "Preposition",
+  "question": "Fill in the blank: The meeting is ___ Monday.",
+  "options": [
+   "in",
+   "on",
+   "at",
+   "by"
+  ],
+  "answer": 1,
+  "explanation": "Days take on.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-013",
+  "subject": "english",
+  "topic": "Preposition",
+  "question": "Fill in the blank: She has lived here ___ 2015.",
+  "options": [
+   "for",
+   "from",
+   "since",
+   "at"
+  ],
+  "answer": 2,
+  "explanation": "Since is used with a starting point.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-014",
+  "subject": "english",
+  "topic": "Tense",
+  "question": "Fill in the blank: He ___ to school every day.",
+  "options": [
+   "go",
+   "goes",
+   "going",
+   "gone"
+  ],
+  "answer": 1,
+  "explanation": "A singular subject takes goes.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-015",
+  "subject": "english",
+  "topic": "Tense",
+  "question": "Fill in the blank: I ___ my work before he arrived.",
+  "options": [
+   "have finished",
+   "finish",
+   "will finish",
+   "had finished"
+  ],
+  "answer": 3,
+  "explanation": "The earlier past action takes the past perfect.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-016",
+  "subject": "english",
+  "topic": "Agreement",
+  "question": "Fill in the blank: Each of the boys ___ a pen.",
+  "options": [
+   "have",
+   "are having",
+   "has",
+   "were"
+  ],
+  "answer": 2,
+  "explanation": "Each is singular.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-017",
+  "subject": "english",
+  "topic": "Agreement",
+  "question": "Fill in the blank: Neither Ram nor his friends ___ present.",
+  "options": [
+   "was",
+   "were",
+   "is",
+   "has"
+  ],
+  "answer": 1,
+  "explanation": "The verb agrees with the nearer subject.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-018",
+  "subject": "english",
+  "topic": "Idiom",
+  "question": "What does the idiom Once in a blue moon mean?",
+  "options": [
+   "Every night",
+   "Very quickly",
+   "At midnight",
+   "Very rarely"
+  ],
+  "answer": 3,
+  "explanation": "It describes something that rarely happens.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-019",
+  "subject": "english",
+  "topic": "Idiom",
+  "question": "What does the idiom Break the ice mean?",
+  "options": [
+   "Break something cold",
+   "End a friendship",
+   "Start a conversation",
+   "Make a mistake"
+  ],
+  "answer": 2,
+  "explanation": "It means to ease the first moments.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-020",
+  "subject": "english",
+  "topic": "Idiom",
+  "question": "What does the idiom A piece of cake mean?",
+  "options": [
+   "Very sweet",
+   "Very easy",
+   "Very costly",
+   "Very small"
+  ],
+  "answer": 1,
+  "explanation": "It describes an easy task.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-021",
+  "subject": "english",
+  "topic": "One Word",
+  "question": "One who cannot read or write is called what?",
+  "options": [
+   "Illegible",
+   "Ignorant",
+   "Illiterate",
+   "Invisible"
+  ],
+  "answer": 2,
+  "explanation": "Illiterate means unable to read or write.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-022",
+  "subject": "english",
+  "topic": "One Word",
+  "question": "A person who loves books is called what?",
+  "options": [
+   "Philatelist",
+   "Optimist",
+   "Bibliophile",
+   "Linguist"
+  ],
+  "answer": 2,
+  "explanation": "A bibliophile loves books.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-023",
+  "subject": "english",
+  "topic": "One Word",
+  "question": "A government by the people is called what?",
+  "options": [
+   "Monarchy",
+   "Democracy",
+   "Autocracy",
+   "Oligarchy"
+  ],
+  "answer": 1,
+  "explanation": "Democracy is rule by the people.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-024",
+  "subject": "english",
+  "topic": "Voice",
+  "question": "Choose the passive form of: Rahul wrote a letter.",
+  "options": [
+   "A letter is written by Rahul.",
+   "A letter has written Rahul.",
+   "Rahul was written by a letter.",
+   "A letter was written by Rahul."
+  ],
+  "answer": 3,
+  "explanation": "Simple past passive uses was with the past participle.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "english-025",
+  "subject": "english",
+  "topic": "Narration",
+  "question": "Choose the indirect form of: He said, I am tired.",
+  "options": [
+   "He said that I am tired.",
+   "He says that he was tired.",
+   "He said that he is being tired.",
+   "He said that he was tired."
+  ],
+  "answer": 3,
+  "explanation": "The tense moves back and the pronoun changes.",
+  "source": "AI draft",
+  "reviewed": false
+ }
+]
