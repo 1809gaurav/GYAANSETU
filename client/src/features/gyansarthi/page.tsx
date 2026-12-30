@@ -10,10 +10,15 @@ import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  getVoiceNavigationPath,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
+import {
   askGyanSarthi,
-  GYANSARTHI_RETRY_MESSAGE,
-  GYANSARTHI_SIGN_IN_MESSAGE,
+  getGyanSarthiRetryMessage,
+  getGyanSarthiSignInMessage,
 } from "@/lib/gyansarthi";
+import { getGyanSarthiVoiceCommand } from "@/lib/gyansarthi-voice";
 import { Bot, Mic, MicOff, RotateCcw, Send, Square } from "lucide-react";
 
 type ChatMessage = {
@@ -31,50 +36,28 @@ export default function GyanSarthiPage() {
     isListening,
     recognitionResults,
     error: speechError,
-    startListening,
-    stopListening,
     isSupported,
     consumeRecognitionResult,
+    toggleListening,
   } = useSpeechRecognition();
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [latestReply, setLatestReply] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const messageId = useRef(0);
-  const guestMessageAnnounced = useRef(false);
+  const isSubmittingRef = useRef(false);
+  const isHindi = language === "hindi";
   const title = language === "hindi" ? "ज्ञान सारथी" : "GyanSarthi";
+  const signInMessage = getGyanSarthiSignInMessage(language);
+  const retryMessage = getGyanSarthiRetryMessage(language);
 
-  useEffect(() => {
-    if (loading) return;
-    if (user) {
-      guestMessageAnnounced.current = false;
-      return;
-    }
-    if (guestMessageAnnounced.current) return;
-
-    guestMessageAnnounced.current = true;
-    speak(GYANSARTHI_SIGN_IN_MESSAGE, "english");
-  }, [loading, speak, user]);
-
-  useEffect(() => {
-    for (const result of recognitionResults) {
-      if (!consumeRecognitionResult(result.id)) continue;
-      setDraft((current) =>
-        current.trim()
-          ? `${current.trimEnd()} ${result.transcript}`
-          : result.transcript,
-      );
-    }
-  }, [consumeRecognitionResult, recognitionResults]);
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const question = draft.trim();
-    if (!question || isSubmitting) return;
+  const submitQuestion = async (value: string) => {
+    const question = value.trim();
+    if (!question || isSubmittingRef.current) return;
 
     if (!user) {
-      setLatestReply(GYANSARTHI_SIGN_IN_MESSAGE);
-      speak(GYANSARTHI_SIGN_IN_MESSAGE, "english");
+      setLatestReply(signInMessage);
+      speak(signInMessage, language);
       return;
     }
 
@@ -85,6 +68,7 @@ export default function GyanSarthiPage() {
     };
     setMessages((current) => [...current, userMessage]);
     setDraft("");
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -97,26 +81,74 @@ export default function GyanSarthiPage() {
       speak(reply, language);
     } catch (error) {
       const reply =
-        error instanceof Error && error.message === GYANSARTHI_SIGN_IN_MESSAGE
-          ? GYANSARTHI_SIGN_IN_MESSAGE
-          : GYANSARTHI_RETRY_MESSAGE;
+        error instanceof Error && error.message === signInMessage
+          ? signInMessage
+          : retryMessage;
       setMessages((current) => [
         ...current,
         { id: ++messageId.current, role: "assistant", content: reply },
       ]);
       setLatestReply(reply);
-      speak(reply, "english");
+      speak(reply, language);
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
-  const toggleMicrophone = () => {
-    if (isListening) {
-      stopListening();
-    } else {
-      startListening();
+  useEffect(() => {
+    for (const result of recognitionResults) {
+      if (!consumeRecognitionResult(result.id)) continue;
+      if (
+        getVoiceNavigationPath(result.transcript) ||
+        isStopListeningCommand(result.transcript)
+      ) {
+        continue;
+      }
+      const command = getGyanSarthiVoiceCommand(result.transcript, language);
+      if (command) {
+        switch (command) {
+          case "send":
+            void submitQuestion(draft);
+            break;
+          case "stop":
+            stop();
+            break;
+          case "replay":
+            if (latestReply) speak(latestReply, language);
+            break;
+          case "clear":
+            setDraft("");
+            setMessages([]);
+            setLatestReply("");
+            break;
+          case "home":
+            setLocation("/");
+            break;
+        }
+        continue;
+      }
+      setDraft((current) =>
+        current.trim()
+          ? `${current.trimEnd()} ${result.transcript}`
+          : result.transcript,
+      );
     }
+  }, [
+    consumeRecognitionResult,
+    draft,
+    language,
+    latestReply,
+    recognitionResults,
+    setLocation,
+    speak,
+    stop,
+    submitQuestion,
+  ]);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await submitQuestion(draft);
   };
 
   return (
@@ -132,28 +164,30 @@ export default function GyanSarthiPage() {
                 role="status"
                 aria-live="polite"
               >
-                <p>{GYANSARTHI_SIGN_IN_MESSAGE}</p>
+                <p>{signInMessage}</p>
                 <Button
                   type="button"
                   variant="link"
                   className="h-auto p-0"
                   onClick={() => setLocation("/login")}
                 >
-                  Sign in
+                  {isHindi ? "साइन इन करें" : "Sign in"}
                 </Button>
               </div>
             ) : null}
             <div
               className="min-h-[30vh] flex-1 space-y-3 overflow-y-auto rounded-md border border-border p-4"
               role="log"
-              aria-label={`${title} conversation`}
+              aria-label={isHindi ? `${title} बातचीत` : `${title} conversation`}
               aria-live="polite"
               aria-relevant="additions"
               data-testid="gyansarthi-conversation"
             >
               {messages.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Ask a question by typing or using the microphone.
+                  {isHindi
+                    ? "अपना प्रश्न लिखें या माइक्रोफ़ोन से बोलें।"
+                    : "Ask a question by typing or using the microphone."}
                 </p>
               ) : (
                 messages.map((message) => (
@@ -166,7 +200,11 @@ export default function GyanSarthiPage() {
                     }`}
                   >
                     <p className="mb-1 text-xs font-semibold text-muted-foreground">
-                      {message.role === "user" ? "You" : title}
+                      {message.role === "user"
+                        ? isHindi
+                          ? "आप"
+                          : "You"
+                        : title}
                     </p>
                     <p className="whitespace-pre-wrap break-words text-sm">
                       {message.content}
@@ -178,14 +216,17 @@ export default function GyanSarthiPage() {
 
             {speechError ? (
               <p role="alert" className="text-sm text-destructive">
-                Voice input error: {speechError}
+                {isHindi ? "आवाज़ इनपुट में त्रुटि: " : "Voice input error: "}
+                {speechError}
               </p>
             ) : null}
 
             <form className="space-y-3" onSubmit={handleSubmit}>
               <Textarea
-                aria-label="Message to GyanSarthi"
-                placeholder="Ask GyanSarthi"
+                aria-label={
+                  isHindi ? "ज्ञान सारथी को संदेश" : "Message to GyanSarthi"
+                }
+                placeholder={isHindi ? "अपना प्रश्न पूछें" : "Ask GyanSarthi"}
                 maxLength={1000}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -198,16 +239,28 @@ export default function GyanSarthiPage() {
                   data-testid="gyansarthi-send"
                 >
                   <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {isSubmitting ? "Sending..." : "Send"}
+                  {isSubmitting
+                    ? isHindi
+                      ? "भेजा जा रहा है..."
+                      : "Sending..."
+                    : isHindi
+                      ? "भेजें"
+                      : "Send"}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
-                  onClick={toggleMicrophone}
+                  onClick={toggleListening}
                   disabled={!isSupported}
                   aria-label={
-                    isListening ? "Stop voice input" : "Start voice input"
+                    isListening
+                      ? isHindi
+                        ? "आवाज़ इनपुट रोकें"
+                        : "Stop voice input"
+                      : isHindi
+                        ? "आवाज़ इनपुट शुरू करें"
+                        : "Start voice input"
                   }
                   aria-pressed={isListening}
                   data-testid="gyansarthi-microphone"
@@ -226,7 +279,7 @@ export default function GyanSarthiPage() {
                   data-testid="gyansarthi-stop"
                 >
                   <Square className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Stop
+                  {isHindi ? "रोकें" : "Stop"}
                 </Button>
                 <Button
                   type="button"
@@ -236,18 +289,17 @@ export default function GyanSarthiPage() {
                   data-testid="gyansarthi-replay"
                 >
                   <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Replay
+                  {isHindi ? "दोबारा सुनाएँ" : "Replay"}
                 </Button>
               </div>
             </form>
-            <p className="text-xs text-muted-foreground">
-              AI answers can be wrong. Do not share personal information. Gemini
-              free-tier prompts may be used by Google to improve its products.
-              GyanSetu stores daily usage counts only.
-            </p>
             <p className="sr-only" aria-live="polite">
               <Bot aria-hidden="true" />
-              {isListening ? "Listening for your message" : ""}
+              {isListening
+                ? isHindi
+                  ? "आपका संदेश सुन रहा है"
+                  : "Listening for your message"
+                : ""}
             </p>
           </CardContent>
         </Card>

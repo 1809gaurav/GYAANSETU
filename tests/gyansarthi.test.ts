@@ -24,9 +24,12 @@ import {
 } from "../server/src/services/gyansarthi-service";
 import {
   askGyanSarthi,
+  getGyanSarthiRetryMessage,
+  getGyanSarthiSignInMessage,
   GYANSARTHI_RETRY_MESSAGE,
   GYANSARTHI_SIGN_IN_MESSAGE,
 } from "../client/src/lib/gyansarthi";
+import { getGyanSarthiVoiceCommand } from "../client/src/lib/gyansarthi-voice";
 
 const userA = "00000000-0000-4000-8000-000000000001";
 const userB = "00000000-0000-4000-8000-000000000002";
@@ -450,6 +453,39 @@ test("client maps authentication and quota/server errors to accessible messages"
   await assert.rejects(
     askGyanSarthi("Question?", "english", answer),
     new RegExp(GYANSARTHI_RETRY_MESSAGE),
+  );
+});
+
+test("GyanSarthi Hindi controls match only whole commands", () => {
+  assert.equal(getGyanSarthiVoiceCommand("भेजो", "hindi"), "send");
+  assert.equal(getGyanSarthiVoiceCommand("रुको।", "hindi"), "stop");
+  assert.equal(getGyanSarthiVoiceCommand("दोबारा सुनाओ", "hindi"), "replay");
+  assert.equal(getGyanSarthiVoiceCommand("मिटाओ", "hindi"), "clear");
+  assert.equal(getGyanSarthiVoiceCommand("होम", "hindi"), "home");
+  assert.equal(getGyanSarthiVoiceCommand("कृपया भेजो", "hindi"), null);
+  assert.equal(getGyanSarthiVoiceCommand("भेजो", "english"), null);
+});
+
+test("GyanSarthi status messages follow the selected language", () => {
+  assert.equal(
+    getGyanSarthiSignInMessage("hindi"),
+    "GyanSarthi का उपयोग करने के लिए कृपया साइन इन करें।",
+  );
+  assert.equal(
+    getGyanSarthiRetryMessage("hindi"),
+    "कृपया बाद में फिर से प्रयास करें।",
+  );
+});
+
+test("GyanSarthi quota response uses the selected language", async () => {
+  await assert.rejects(
+    askGyanSarthi(
+      "प्रश्न?",
+      "hindi",
+      async () => new Response("{}", { status: 429 }),
+    ),
+    (error: unknown) =>
+      error instanceof Error && error.message === "कृपया बाद में फिर से प्रयास करें।",
   );
 });
 
