@@ -11,7 +11,7 @@
     "build:server": "esbuild server/src/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "check": "tsc",
-    "test": "tsx --test tests/api.test.ts tests/auth.test.ts tests/user-data.test.ts tests/schema.test.ts tests/db-schema.test.ts tests/voice-commands.test.ts tests/voice-results.test.ts tests/question-bank.test.ts tests/quiz-progress.test.ts tests/video-playlists.test.ts tests/gyansarthi.test.ts tests/study-stats.test.ts tests/notes-assets.test.ts tests/exam-guide.test.ts",
+    "test": "tsx --test tests/api.test.ts tests/auth.test.ts tests/user-data.test.ts tests/schema.test.ts tests/db-schema.test.ts tests/voice-commands.test.ts tests/voice-results.test.ts tests/quiz-voice-commands.test.ts tests/question-bank.test.ts tests/quiz-progress.test.ts tests/video-playlists.test.ts tests/gyansarthi.test.ts tests/study-stats.test.ts tests/notes-assets.test.ts tests/exam-guide.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
