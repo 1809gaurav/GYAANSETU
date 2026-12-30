@@ -1,5 +1,9 @@
 import { useState, useCallback, useRef } from "react";
 import { notifyReadAloudState } from "@/lib/study-stats";
+import {
+  SPEECH_ENDED_EVENT,
+  SPEECH_STARTED_EVENT,
+} from "@/lib/voice-controller";
 
 // Define the speak function type for consistent usage across components
 export type SpeakFn = (text: string, language?: "english" | "hindi") => void;
@@ -19,6 +23,7 @@ export function useTTS() {
       if (currentUtteranceRef.current) {
         speechSynthesis.cancel();
       }
+      window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
 
       let processedText = text;
       // Fix pronunciation of GyanSetu
@@ -49,6 +54,7 @@ export function useTTS() {
         setIsSpeaking(false);
         currentUtteranceRef.current = null;
         notifyReadAloudState(false);
+        window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
       };
 
       utterance.onerror = (event) => {
@@ -57,6 +63,7 @@ export function useTTS() {
         setIsSpeaking(false);
         currentUtteranceRef.current = null;
         notifyReadAloudState(false);
+        window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
       };
 
       currentUtteranceRef.current = utterance;
@@ -79,6 +86,7 @@ export function useTTS() {
       setIsSpeaking(false);
       currentUtteranceRef.current = null;
       notifyReadAloudState(false);
+      window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
     }
   }, []);
 

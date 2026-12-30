@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isNewRecognitionResult } from "../client/src/lib/voice-results";
+import {
+  appendRecognitionResults,
+  isNewRecognitionResult,
+} from "../client/src/lib/voice-results";
+
+test("keeps all final recognition results from one browser event", () => {
+  const results = appendRecognitionResults(
+    [],
+    [
+      { id: 1, transcript: "next question" },
+      { id: 2, transcript: "next question" },
+    ],
+  );
+
+  assert.deepEqual(
+    results.map(({ id }) => id),
+    [1, 2],
+  );
+});
 
 test("each recognition result id is processed once, including repeated phrases", () => {
   const first = { id: 1, transcript: "next question" };

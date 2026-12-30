@@ -1,225 +1,409 @@
-import { useState, useCallback, useRef, useEffect } from "react";
-import type { RecognitionResult } from "@/lib/voice-results";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useLanguage } from "@/hooks/use-language";
+import {
+  isGlobalVoiceShortcutAllowed,
+  isPointerVoiceGestureAllowed,
+  isVoiceShortcutKey,
+  SPEECH_ENDED_EVENT,
+  SPEECH_STARTED_EVENT,
+  SpeechPauseGate,
+  type VoiceShortcutTarget,
+} from "@/lib/voice-controller";
+import {
+  appendRecognitionResults,
+  isNewRecognitionResult,
+  type RecognitionResult,
+} from "@/lib/voice-results";
 
-type SpeechRecognitionOptions = {
-  enableGlobalShortcuts?: boolean;
+type SpeechRecognitionContextValue = {
+  isListening: boolean;
+  recognitionResults: readonly RecognitionResult[];
+  error: string | null;
+  startListening: () => void;
+  stopListening: () => void;
+  isSupported: boolean;
+  consumeRecognitionResult: (resultId: number) => boolean;
 };
 
-export function useSpeechRecognition(
-  language: "english" | "hindi",
-  { enableGlobalShortcuts = true }: SpeechRecognitionOptions = {},
-) {
+const SpeechRecognitionContext =
+  createContext<SpeechRecognitionContextValue | null>(null);
+
+function getShortcutTarget(
+  target: EventTarget | null,
+): VoiceShortcutTarget | null {
+  if (!(target instanceof Element)) return null;
+
+  const element = target.closest<HTMLElement>(
+    "input, textarea, select, [contenteditable='true'], [role='textbox'], button, a, [role='button']",
+  );
+  if (!element) return null;
+
+  return {
+    tagName: element.tagName,
+    isContentEditable: element.isContentEditable,
+    role: element.getAttribute("role"),
+  };
+}
+
+export function SpeechRecognitionProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { language } = useLanguage();
   const [isListening, setIsListening] = useState(false);
-  const [recognitionResult, setRecognitionResult] =
-    useState<RecognitionResult | null>(null);
+  const [recognitionResults, setRecognitionResults] = useState<
+    readonly RecognitionResult[]
+  >([]);
   const [error, setError] = useState<string | null>(null);
+  const isSupported =
+    typeof window !== "undefined" &&
+    ("webkitSpeechRecognition" in window || "SpeechRecognition" in window);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const listeningRequestedRef = useRef(false);
+  const isListeningRef = useRef(false);
+  const startPendingRef = useRef(false);
+  const isSpeakingRef = useRef(false);
   const resultIdRef = useRef(0);
+  const lastClaimedResultIdRef = useRef<number | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pauseGateRef = useRef(new SpeechPauseGate());
 
-  // Check if speech recognition is supported
-  const isSupported =
-    "webkitSpeechRecognition" in window || "SpeechRecognition" in window;
+  const clearStopTimer = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
 
-  // Initialize speech recognition
+  const stopListening = useCallback(() => {
+    const shouldStopRecognition =
+      isListeningRef.current || startPendingRef.current;
+    listeningRequestedRef.current = false;
+    startPendingRef.current = false;
+    pauseGateRef.current.cancel();
+    clearStopTimer();
+    if (recognitionRef.current && shouldStopRecognition) {
+      recognitionRef.current.stop();
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+  }, [clearStopTimer]);
+
+  const startRecognition = useCallback(() => {
+    const recognition = recognitionRef.current;
+    if (
+      !recognition ||
+      isListeningRef.current ||
+      startPendingRef.current ||
+      !listeningRequestedRef.current ||
+      isSpeakingRef.current
+    ) {
+      return;
+    }
+
+    try {
+      startPendingRef.current = true;
+      recognition.start();
+    } catch (startError) {
+      startPendingRef.current = false;
+      if (
+        startError instanceof Error &&
+        startError.name !== "InvalidStateError"
+      ) {
+        console.error("Error starting speech recognition:", startError);
+        setError("Failed to start speech recognition");
+      }
+    }
+  }, []);
+
+  const armStopTimer = useCallback(() => {
+    clearStopTimer();
+    timeoutRef.current = setTimeout(stopListening, 10000);
+  }, [clearStopTimer, stopListening]);
+
+  const startListening = useCallback(() => {
+    if (!isSupported) {
+      setError("Speech recognition not supported");
+      return;
+    }
+    if (listeningRequestedRef.current) return;
+
+    listeningRequestedRef.current = true;
+    setError(null);
+    if (
+      isSpeakingRef.current ||
+      ("speechSynthesis" in window && window.speechSynthesis.speaking)
+    ) {
+      clearStopTimer();
+      pauseGateRef.current.requestResumeAfterSpeech();
+      return;
+    }
+    armStopTimer();
+    startRecognition();
+  }, [armStopTimer, clearStopTimer, isSupported, startRecognition]);
+
+  const consumeRecognitionResult = useCallback((resultId: number) => {
+    if (!isNewRecognitionResult(lastClaimedResultIdRef.current, resultId)) {
+      return false;
+    }
+    lastClaimedResultIdRef.current = resultId;
+    return true;
+  }, []);
+
   useEffect(() => {
     if (!isSupported) return;
 
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
-
     recognition.continuous = true;
-    recognition.interimResults = false; // Disable interim results for better accuracy on final phrases
+    recognition.interimResults = false;
     recognition.lang = language === "hindi" ? "hi-IN" : "en-IN";
-    recognition.maxAlternatives = 3; // Increase alternatives for better fuzzy matching
+    recognition.maxAlternatives = 3;
+    recognitionRef.current = recognition;
 
     recognition.onstart = () => {
+      if (recognitionRef.current !== recognition) return;
+      startPendingRef.current = false;
+      if (!listeningRequestedRef.current || isSpeakingRef.current) {
+        recognition.stop();
+        return;
+      }
+      isListeningRef.current = true;
       setIsListening(true);
       setError(null);
     };
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
-      const results = event.results;
-      const lastResult = results[results.length - 1];
+      if (recognitionRef.current !== recognition) return;
 
-      // Use the highest confidence alternative
-      const transcript = lastResult[0].transcript.trim().toLowerCase();
-      setRecognitionResult({
-        id: ++resultIdRef.current,
-        transcript,
-      });
+      const newResults: RecognitionResult[] = [];
+      for (
+        let index = event.resultIndex;
+        index < event.results.length;
+        index++
+      ) {
+        const result = event.results[index];
+        if (!result?.isFinal) continue;
+
+        const transcript = result[0]?.transcript.trim().toLowerCase();
+        if (!transcript) continue;
+        newResults.push({
+          id: ++resultIdRef.current,
+          transcript,
+        });
+      }
+      if (newResults.length > 0) {
+        setRecognitionResults((current) =>
+          appendRecognitionResults(current, newResults),
+        );
+      }
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+      if (recognitionRef.current !== recognition) return;
       console.error("Speech recognition error:", event.error);
       setError(event.error);
+      startPendingRef.current = false;
+      isListeningRef.current = false;
       setIsListening(false);
+      if (isSpeakingRef.current && listeningRequestedRef.current) {
+        pauseGateRef.current.requestResumeAfterSpeech();
+        return;
+      }
+      if (
+        event.error === "no-speech" &&
+        listeningRequestedRef.current &&
+        !isSpeakingRef.current
+      ) {
+        window.setTimeout(startRecognition, 100);
+        return;
+      }
+      listeningRequestedRef.current = false;
+      pauseGateRef.current.cancel();
+      clearStopTimer();
     };
 
     recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
+      startPendingRef.current = false;
+      isListeningRef.current = false;
+      setIsListening(false);
+      if (listeningRequestedRef.current && !isSpeakingRef.current) {
+        window.setTimeout(startRecognition, 100);
+      }
+    };
+
+    if (listeningRequestedRef.current && !isSpeakingRef.current) {
+      window.setTimeout(startRecognition, 0);
+    }
+
+    return () => {
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+        isListeningRef.current = false;
+      }
+      recognition.abort();
+    };
+  }, [clearStopTimer, isSupported, language, startRecognition]);
+
+  useEffect(() => {
+    const handleSpeechStarted = () => {
+      isSpeakingRef.current = true;
+      const shouldStop = pauseGateRef.current.pauseForSpeech(
+        listeningRequestedRef.current,
+      );
+      if (!shouldStop) return;
+
+      clearStopTimer();
+      if (
+        recognitionRef.current &&
+        (isListeningRef.current || startPendingRef.current)
+      ) {
+        recognitionRef.current.stop();
+      }
+      startPendingRef.current = false;
+      isListeningRef.current = false;
       setIsListening(false);
     };
 
-    recognitionRef.current = recognition;
-
-    return () => {
-      if (recognition) {
-        recognition.abort();
-      }
+    const handleSpeechEnded = () => {
+      isSpeakingRef.current = false;
+      if (!pauseGateRef.current.resumeAfterSpeech()) return;
+      if (!listeningRequestedRef.current) return;
+      armStopTimer();
+      startRecognition();
     };
-  }, [isSupported, language]);
 
-  const startListening = useCallback(() => {
-    if (!isSupported || !recognitionRef.current) {
-      setError("Speech recognition not supported");
-      return;
-    }
-
-    try {
-      setError(null);
-      recognitionRef.current.start();
-
-      // Auto-stop after 10 seconds
-      timeoutRef.current = setTimeout(() => {
-        stopListening();
-      }, 10000);
-    } catch (err) {
-      console.error("Error starting speech recognition:", err);
-      setError("Failed to start speech recognition");
-    }
-  }, [isSupported]);
-
-  const stopListening = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-    }
-
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
-
-    setIsListening(false);
-  }, []);
-
-  // Clear timeout on unmount
-  useEffect(() => {
+    window.addEventListener(SPEECH_STARTED_EVENT, handleSpeechStarted);
+    window.addEventListener(SPEECH_ENDED_EVENT, handleSpeechEnded);
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      window.removeEventListener(SPEECH_STARTED_EVENT, handleSpeechStarted);
+      window.removeEventListener(SPEECH_ENDED_EVENT, handleSpeechEnded);
     };
-  }, []);
+  }, [armStopTimer, clearStopTimer, startRecognition]);
 
   useEffect(() => {
-    if (!enableGlobalShortcuts) return;
-
     let lastVolumeUpTime = 0;
-    let volumeUpTimer: NodeJS.Timeout | null = null;
+    let volumeUpTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastTapTime = 0;
+
+    const isAllowed = (target: EventTarget | null, pointer: boolean) => {
+      const descriptor = getShortcutTarget(target);
+      const path = window.location.pathname;
+      return pointer
+        ? isPointerVoiceGestureAllowed(path, descriptor)
+        : isGlobalVoiceShortcutAllowed(path, descriptor);
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Browsers often block volume keys or remap them.
-      // We will listen for as many common volume-up mappings as possible.
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey)
+        return;
+      if (!isAllowed(event.target, false)) return;
+      if (isVoiceShortcutKey(event.key)) {
+        startListening();
+        return;
+      }
+
       const isVolumeUp =
         event.key === "ArrowUp" ||
         event.key === "VolumeUp" ||
         event.key === "AudioVolumeUp" ||
         event.keyCode === 175 ||
         event.key === "Up";
+      if (!isVolumeUp) return;
 
-      if (isVolumeUp) {
-        const currentTime = Date.now();
+      const now = Date.now();
+      if (now - lastVolumeUpTime < 500) {
+        startListening();
+      }
+      lastVolumeUpTime = now;
 
-        // Always allow double-tap as a fallback for both ArrowUp and VolumeUp
-        if (currentTime - lastVolumeUpTime < 500) {
-          if (!isListening) {
-            startListening();
-            const feedback = new SpeechSynthesisUtterance(
-              "Listening mode activated",
-            );
-            feedback.text = feedback.text.replace(/GyanSetu/gi, "Gyan Setu");
-            window.speechSynthesis.speak(feedback);
-          }
-        }
-        lastVolumeUpTime = currentTime;
-
-        // Also handle Long Press for VolumeUp keys specifically
-        if (event.key !== "ArrowUp" && !volumeUpTimer && !isListening) {
-          volumeUpTimer = setTimeout(() => {
-            startListening();
-            const feedback = new SpeechSynthesisUtterance(
-              "Listening mode activated",
-            );
-            feedback.text = feedback.text.replace(/GyanSetu/gi, "Gyan Setu");
-            window.speechSynthesis.speak(feedback);
-            volumeUpTimer = null;
-          }, 600); // Shorter duration for better responsiveness
-        }
+      if (event.key !== "ArrowUp" && !volumeUpTimer) {
+        volumeUpTimer = setTimeout(() => {
+          startListening();
+          volumeUpTimer = null;
+        }, 600);
       }
     };
 
     const handleKeyUp = () => {
-      if (volumeUpTimer) {
-        clearTimeout(volumeUpTimer);
-        volumeUpTimer = null;
-      }
+      if (!volumeUpTimer) return;
+      clearTimeout(volumeUpTimer);
+      volumeUpTimer = null;
     };
 
-    // Use both capturing and bubbling phases to ensure we catch the event
+    const handleDoubleClick = (event: MouseEvent) => {
+      if (isAllowed(event.target, true)) startListening();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (!isAllowed(event.target, true)) {
+        lastTapTime = 0;
+        return;
+      }
+      const now = Date.now();
+      if (now - lastTapTime < 300) startListening();
+      lastTapTime = now;
+    };
+
     window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("keyup", handleKeyUp, true);
-    // Some mobile browsers might only fire these on specific elements
-    document.addEventListener("keydown", handleKeyDown, true);
-
-    // Screen double tap listener
-    let lastTapTime = 0;
-    const handleTouchStart = (event: TouchEvent) => {
-      const currentTime = Date.now();
-      if (currentTime - lastTapTime < 300) {
-        // 300ms for double tap
-        if (!isListening) {
-          event.preventDefault(); // Prevent zoom on double tap
-
-          // Request Fullscreen to hide address bar
-          const docEl = document.documentElement;
-          if (docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(() => {});
-          } else if (docEl.webkitRequestFullscreen) {
-            docEl.webkitRequestFullscreen();
-          } else if (docEl.msRequestFullscreen) {
-            docEl.msRequestFullscreen();
-          }
-
-          startListening();
-          const feedback = new SpeechSynthesisUtterance(
-            "Listening mode activated",
-          );
-          feedback.text = feedback.text.replace(/GyanSetu/gi, "Gyan Setu");
-          window.speechSynthesis.speak(feedback);
-        }
-      }
-      lastTapTime = currentTime;
-    };
-
-    window.addEventListener("touchstart", handleTouchStart, { passive: false });
+    window.addEventListener("dblclick", handleDoubleClick);
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("keyup", handleKeyUp, true);
-      document.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("dblclick", handleDoubleClick);
       window.removeEventListener("touchstart", handleTouchStart);
       if (volumeUpTimer) clearTimeout(volumeUpTimer);
     };
-  }, [enableGlobalShortcuts, isListening, startListening]);
+  }, [startListening]);
 
-  return {
-    isListening,
-    recognitionResult,
-    error,
-    startListening,
-    stopListening,
-    isSupported,
-  };
+  useEffect(
+    () => () => {
+      clearStopTimer();
+      listeningRequestedRef.current = false;
+      pauseGateRef.current.cancel();
+      recognitionRef.current?.abort();
+    },
+    [clearStopTimer],
+  );
+
+  return (
+    <SpeechRecognitionContext.Provider
+      value={{
+        isListening,
+        recognitionResults,
+        error,
+        startListening,
+        stopListening,
+        isSupported,
+        consumeRecognitionResult,
+      }}
+    >
+      {children}
+    </SpeechRecognitionContext.Provider>
+  );
+}
+
+export function useSpeechRecognition(): SpeechRecognitionContextValue {
+  const context = useContext(SpeechRecognitionContext);
+  if (!context) {
+    throw new Error(
+      "useSpeechRecognition must be used within SpeechRecognitionProvider",
+    );
+  }
+  return context;
 }

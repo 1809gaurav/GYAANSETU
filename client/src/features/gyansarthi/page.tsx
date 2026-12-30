@@ -9,7 +9,6 @@ import { useLanguage } from "@/hooks/use-language";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
 import { useAuth } from "@/hooks/use-auth";
-import { isNewRecognitionResult } from "@/lib/voice-results";
 import {
   askGyanSarthi,
   GYANSARTHI_RETRY_MESSAGE,
@@ -30,18 +29,18 @@ export default function GyanSarthiPage() {
   const { speak, stop, isSpeaking } = useTTS();
   const {
     isListening,
-    recognitionResult,
+    recognitionResults,
     error: speechError,
     startListening,
     stopListening,
     isSupported,
-  } = useSpeechRecognition(language, { enableGlobalShortcuts: false });
+    consumeRecognitionResult,
+  } = useSpeechRecognition();
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [latestReply, setLatestReply] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const messageId = useRef(0);
-  const lastProcessedResultId = useRef<number | null>(null);
   const guestMessageAnnounced = useRef(false);
   const title = language === "hindi" ? "ज्ञान सारथी" : "GyanSarthi";
 
@@ -58,22 +57,15 @@ export default function GyanSarthiPage() {
   }, [loading, speak, user]);
 
   useEffect(() => {
-    if (
-      !recognitionResult ||
-      !isNewRecognitionResult(
-        lastProcessedResultId.current,
-        recognitionResult.id,
-      )
-    ) {
-      return;
+    for (const result of recognitionResults) {
+      if (!consumeRecognitionResult(result.id)) continue;
+      setDraft((current) =>
+        current.trim()
+          ? `${current.trimEnd()} ${result.transcript}`
+          : result.transcript,
+      );
     }
-    lastProcessedResultId.current = recognitionResult.id;
-    setDraft((current) =>
-      current.trim()
-        ? `${current.trimEnd()} ${recognitionResult.transcript}`
-        : recognitionResult.transcript,
-    );
-  }, [recognitionResult]);
+  }, [consumeRecognitionResult, recognitionResults]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

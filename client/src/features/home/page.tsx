@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useLocation } from "wouter";
 import TricolorHeader from "@/components/layout/tricolor-header";
 import VoiceStatus from "@/features/voice/voice-status";
@@ -13,7 +13,6 @@ import { useTTS } from "@/hooks/use-tts";
 import { toast } from "@/hooks/use-toast";
 import type { ProgressStats } from "@shared/schema";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
-import { isNewRecognitionResult } from "@/lib/voice-results";
 import {
   ChartNoAxesCombined,
   Globe,
@@ -30,12 +29,12 @@ export default function Home() {
   const { speak, stop: stopSpeaking } = useTTS();
   const {
     isListening,
-    recognitionResult,
+    recognitionResults,
     startListening,
     stopListening,
     isSupported: speechSupported,
-  } = useSpeechRecognition(currentLanguage);
-  const lastProcessedResultId = useRef<number | null>(null);
+    consumeRecognitionResult,
+  } = useSpeechRecognition();
   const progress = useProgress();
   const stats: ProgressStats = {
     totalQuestions: progress.totalQuestions,
@@ -133,17 +132,12 @@ export default function Home() {
   };
 
   useEffect(() => {
-    if (
-      recognitionResult &&
-      isNewRecognitionResult(
-        lastProcessedResultId.current,
-        recognitionResult.id,
-      )
-    ) {
-      lastProcessedResultId.current = recognitionResult.id;
-      handleVoiceCommand(recognitionResult.transcript);
+    for (const result of recognitionResults) {
+      if (consumeRecognitionResult(result.id)) {
+        handleVoiceCommand(result.transcript);
+      }
     }
-  }, [handleVoiceCommand, recognitionResult]);
+  }, [consumeRecognitionResult, handleVoiceCommand, recognitionResults]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

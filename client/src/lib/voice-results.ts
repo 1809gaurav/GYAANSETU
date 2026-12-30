@@ -3,6 +3,13 @@ export type RecognitionResult = {
   transcript: string;
 };
 
+export function appendRecognitionResults(
+  current: readonly RecognitionResult[],
+  next: readonly RecognitionResult[],
+): RecognitionResult[] {
+  return [...current, ...next].slice(-100);
+}
+
 export function isNewRecognitionResult(
   lastProcessedId: number | null,
   resultId: number,

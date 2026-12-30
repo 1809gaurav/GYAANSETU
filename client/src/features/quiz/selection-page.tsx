@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import TricolorHeader from "@/components/layout/tricolor-header";
 import BottomNavigation from "@/components/layout/bottom-navigation";
@@ -8,7 +8,6 @@ import { useTTS } from "@/hooks/use-tts";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { QUESTION_SUBJECTS, type QuizCategory } from "@/lib/question-bank";
 import { getQuizCategoryVoiceCommand } from "@/lib/quiz-voice-commands";
-import { isNewRecognitionResult } from "@/lib/voice-results";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import { Volume2 } from "lucide-react";
 
@@ -24,9 +23,9 @@ export default function QuizSelectionPage() {
   const [, setLocation] = useLocation();
   const { language, setLanguage } = useLanguage();
   const { speak } = useTTS();
-  const { recognitionResult } = useSpeechRecognition(language);
+  const { recognitionResults, consumeRecognitionResult } =
+    useSpeechRecognition();
   const categories: QuizCategory[] = [...QUESTION_SUBJECTS, "mix"];
-  const lastProcessedResultId = useRef<number | null>(null);
 
   const startQuiz = useCallback(
     (category: QuizCategory) => {
@@ -40,40 +39,39 @@ export default function QuizSelectionPage() {
   );
 
   useEffect(() => {
-    if (
-      !recognitionResult ||
-      !isNewRecognitionResult(
-        lastProcessedResultId.current,
-        recognitionResult.id,
-      )
-    ) {
-      return;
-    }
+    for (const result of recognitionResults) {
+      if (!consumeRecognitionResult(result.id)) continue;
 
-    lastProcessedResultId.current = recognitionResult.id;
-    const category = getQuizCategoryVoiceCommand(recognitionResult.transcript);
-    if (category) {
-      startQuiz(category);
-      return;
-    }
+      const category = getQuizCategoryVoiceCommand(result.transcript);
+      if (category) {
+        startQuiz(category);
+        continue;
+      }
 
-    const command = voiceCommandProcessor.processCommand(
-      recognitionResult.transcript,
-      { currentLanguage: language },
-    );
-    if (command?.action === "set_language") {
-      const nextLanguage = command.parameters?.language;
-      if (nextLanguage === "english" || nextLanguage === "hindi") {
-        setLanguage(nextLanguage);
-        speak(
-          nextLanguage === "english"
-            ? "Language changed to English"
-            : "भाषा हिंदी में बदली गई",
-          nextLanguage,
-        );
+      const command = voiceCommandProcessor.processCommand(result.transcript, {
+        currentLanguage: language,
+      });
+      if (command?.action === "set_language") {
+        const nextLanguage = command.parameters?.language;
+        if (nextLanguage === "english" || nextLanguage === "hindi") {
+          setLanguage(nextLanguage);
+          speak(
+            nextLanguage === "english"
+              ? "Language changed to English"
+              : "भाषा हिंदी में बदली गई",
+            nextLanguage,
+          );
+        }
       }
     }
-  }, [language, recognitionResult, setLanguage, speak, startQuiz]);
+  }, [
+    consumeRecognitionResult,
+    language,
+    recognitionResults,
+    setLanguage,
+    speak,
+    startQuiz,
+  ]);
 
   return (
     <div className="gyansetu-container">

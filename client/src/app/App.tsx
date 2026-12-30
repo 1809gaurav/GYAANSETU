@@ -18,6 +18,7 @@ import logoImage from "@/assets/education_app_logo_m_b3c4a4de.jpg";
 import { LanguageProvider } from "@/hooks/use-language";
 import { useStudyActivityTracker } from "@/hooks/use-study-activity";
 import { AuthProvider } from "@/hooks/use-auth";
+import { SpeechRecognitionProvider } from "@/hooks/use-speech";
 import LoginPage from "@/features/auth/login-page";
 import RegisterPage from "@/features/auth/register-page";
 
@@ -41,21 +42,6 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     if (storedTheme) setTheme(storedTheme);
     setHighContrast(storedContrast);
-  }, []);
-
-  useEffect(() => {
-    let lastTap = 0;
-    const handleDoubleTap = () => {
-      const now = Date.now();
-      if (now - lastTap < 300) {
-        // Toggle listening mode via a custom event that components can listen to
-        window.dispatchEvent(new CustomEvent("gyansetu-toggle-listening"));
-      }
-      lastTap = now;
-    };
-
-    window.addEventListener("click", handleDoubleTap);
-    return () => window.removeEventListener("click", handleDoubleTap);
   }, []);
 
   if (isLoading) {
@@ -120,12 +106,14 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <AuthProvider>
-          <ThemeProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Router />
-            </TooltipProvider>
-          </ThemeProvider>
+          <SpeechRecognitionProvider>
+            <ThemeProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Router />
+              </TooltipProvider>
+            </ThemeProvider>
+          </SpeechRecognitionProvider>
         </AuthProvider>
       </LanguageProvider>
     </QueryClientProvider>
