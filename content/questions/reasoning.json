@@ -1,0 +1,402 @@
+[
+ {
+  "id": "reasoning-001",
+  "subject": "reasoning",
+  "topic": "Number Series",
+  "question": "What comes next: 2, 6, 12, 20, 30?",
+  "options": [
+   "40",
+   "44",
+   "36",
+   "42"
+  ],
+  "answer": 3,
+  "explanation": "The differences are 4, 6, 8, 10 and then 12.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-002",
+  "subject": "reasoning",
+  "topic": "Number Series",
+  "question": "What comes next: 3, 6, 12, 24?",
+  "options": [
+   "36",
+   "48",
+   "40",
+   "30"
+  ],
+  "answer": 1,
+  "explanation": "Each term is doubled.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-003",
+  "subject": "reasoning",
+  "topic": "Number Series",
+  "question": "What comes next: 1, 4, 9, 16, 25?",
+  "options": [
+   "30",
+   "35",
+   "36",
+   "49"
+  ],
+  "answer": 2,
+  "explanation": "These are square numbers.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-004",
+  "subject": "reasoning",
+  "topic": "Number Series",
+  "question": "Which number is wrong: 5, 10, 15, 22, 25?",
+  "options": [
+   "10",
+   "15",
+   "25",
+   "22"
+  ],
+  "answer": 3,
+  "explanation": "The series should add 5 each time.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-005",
+  "subject": "reasoning",
+  "topic": "Letter Series",
+  "question": "What comes next: A, C, E, G?",
+  "options": [
+   "H",
+   "J",
+   "I",
+   "K"
+  ],
+  "answer": 2,
+  "explanation": "One letter is skipped each time.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-006",
+  "subject": "reasoning",
+  "topic": "Letter Series",
+  "question": "What comes next: Z, X, V, T?",
+  "options": [
+   "S",
+   "R",
+   "Q",
+   "P"
+  ],
+  "answer": 1,
+  "explanation": "Move back two letters each time.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-007",
+  "subject": "reasoning",
+  "topic": "Coding",
+  "question": "If CAT is coded as DBU, how is DOG coded?",
+  "options": [
+   "CNF",
+   "EPI",
+   "FQI",
+   "EPH"
+  ],
+  "answer": 3,
+  "explanation": "Each letter moves one step forward.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-008",
+  "subject": "reasoning",
+  "topic": "Coding",
+  "question": "If A is 1, B is 2 and so on, what is the sum for BAD?",
+  "options": [
+   "7",
+   "6",
+   "8",
+   "9"
+  ],
+  "answer": 0,
+  "explanation": "2 plus 1 plus 4 is 7.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-009",
+  "subject": "reasoning",
+  "topic": "Analogy",
+  "question": "Book is to Author as Painting is to what?",
+  "options": [
+   "Canvas",
+   "Painter",
+   "Gallery",
+   "Colour"
+  ],
+  "answer": 1,
+  "explanation": "An author creates a book and a painter creates a painting.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-010",
+  "subject": "reasoning",
+  "topic": "Analogy",
+  "question": "8 is to 64 as 9 is to what?",
+  "options": [
+   "72",
+   "81",
+   "99",
+   "90"
+  ],
+  "answer": 1,
+  "explanation": "The second number is the square of the first.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-011",
+  "subject": "reasoning",
+  "topic": "Analogy",
+  "question": "Doctor is to Hospital as Teacher is to what?",
+  "options": [
+   "Book",
+   "Student",
+   "School",
+   "Lesson"
+  ],
+  "answer": 2,
+  "explanation": "It is the place of work.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-012",
+  "subject": "reasoning",
+  "topic": "Classification",
+  "question": "Which one is different: Apple, Mango, Potato, Banana?",
+  "options": [
+   "Potato",
+   "Apple",
+   "Mango",
+   "Banana"
+  ],
+  "answer": 0,
+  "explanation": "Potato is not a fruit.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-013",
+  "subject": "reasoning",
+  "topic": "Classification",
+  "question": "Which one is different: 11, 13, 17, 21?",
+  "options": [
+   "11",
+   "13",
+   "21",
+   "17"
+  ],
+  "answer": 2,
+  "explanation": "21 is not a prime number.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-014",
+  "subject": "reasoning",
+  "topic": "Blood Relations",
+  "question": "Pointing to a man, Riya says he is the son of her mother's only son. How is the man related to Riya?",
+  "options": [
+   "Nephew",
+   "Brother",
+   "Son",
+   "Uncle"
+  ],
+  "answer": 0,
+  "explanation": "Her mother's only son is Riya's brother, so his son is her nephew.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-015",
+  "subject": "reasoning",
+  "topic": "Blood Relations",
+  "question": "A is the brother of B. B is the sister of C. C is the son of D. How is A related to D?",
+  "options": [
+   "Son",
+   "Daughter",
+   "Brother",
+   "Nephew"
+  ],
+  "answer": 0,
+  "explanation": "A is male and a sibling of C, so A is D's son.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-016",
+  "subject": "reasoning",
+  "topic": "Direction",
+  "question": "Ravi walks 3 km north, then 4 km east. How far is he from the start?",
+  "options": [
+   "5 km",
+   "7 km",
+   "1 km",
+   "6 km"
+  ],
+  "answer": 0,
+  "explanation": "The square root of 9 plus 16 is 5.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-017",
+  "subject": "reasoning",
+  "topic": "Direction",
+  "question": "You face north, turn right, then turn right again. Which direction do you face?",
+  "options": [
+   "North",
+   "East",
+   "South",
+   "West"
+  ],
+  "answer": 2,
+  "explanation": "Two right turns reverse your direction.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-018",
+  "subject": "reasoning",
+  "topic": "Ranking",
+  "question": "In a row of 40 students, Meena is 12th from the left. What is her position from the right?",
+  "options": [
+   "29th",
+   "28th",
+   "30th",
+   "27th"
+  ],
+  "answer": 0,
+  "explanation": "40 minus 12 plus 1 is 29.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-019",
+  "subject": "reasoning",
+  "topic": "Ordering",
+  "question": "A is taller than B. B is taller than C. D is taller than A. Who is the tallest?",
+  "options": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "answer": 3,
+  "explanation": "The order is D, A, B, C.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-020",
+  "subject": "reasoning",
+  "topic": "Calendar",
+  "question": "If today is Monday, what day will it be after 10 days?",
+  "options": [
+   "Wednesday",
+   "Thursday",
+   "Friday",
+   "Tuesday"
+  ],
+  "answer": 1,
+  "explanation": "10 days is one week and 3 days.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-021",
+  "subject": "reasoning",
+  "topic": "Clock",
+  "question": "What is the angle between the hands of a clock at 3 o'clock?",
+  "options": [
+   "60 degrees",
+   "90 degrees",
+   "120 degrees",
+   "180 degrees"
+  ],
+  "answer": 1,
+  "explanation": "Three hour gaps of 30 degrees make 90.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-022",
+  "subject": "reasoning",
+  "topic": "Syllogism",
+  "question": "All roses are flowers. All flowers are plants. Which statement must be true?",
+  "options": [
+   "All plants are roses",
+   "No rose is a plant",
+   "All roses are plants",
+   "All flowers are roses"
+  ],
+  "answer": 2,
+  "explanation": "Roses are inside flowers, which are inside plants.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-023",
+  "subject": "reasoning",
+  "topic": "Syllogism",
+  "question": "No pen is a book. All books are papers. Which statement must be true?",
+  "options": [
+   "No paper is a pen",
+   "All papers are books",
+   "Some pens are books",
+   "Some papers are not pens"
+  ],
+  "answer": 3,
+  "explanation": "Books are papers and no book is a pen.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-024",
+  "subject": "reasoning",
+  "topic": "Word Order",
+  "question": "Which word comes last in dictionary order?",
+  "options": [
+   "Planet",
+   "Plain",
+   "Plane",
+   "Plan"
+  ],
+  "answer": 0,
+  "explanation": "After P, l, a, n, the word Planet follows Plane.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "reasoning-025",
+  "subject": "reasoning",
+  "topic": "Mathematical Operations",
+  "question": "If plus means multiply, what is 4 plus 5?",
+  "options": [
+   "9",
+   "1",
+   "45",
+   "20"
+  ],
+  "answer": 3,
+  "explanation": "4 multiplied by 5 is 20.",
+  "source": "AI draft",
+  "reviewed": false
+ }
+]
