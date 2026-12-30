@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: gyansetu-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build:server
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 26.15.1
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GYANSARTHI_DAILY_LIMIT
+        value: "10"
+      - key: CORS_ORIGIN
+        sync: false
+      # Render supplies PORT automatically; the server binds to 0.0.0.0.
