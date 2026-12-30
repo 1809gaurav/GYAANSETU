@@ -1,0 +1,402 @@
+[
+ {
+  "id": "general-awareness-001",
+  "subject": "general-awareness",
+  "topic": "Polity",
+  "question": "Which Article of the Indian Constitution protects life and personal liberty?",
+  "options": [
+   "Article 14",
+   "Article 19",
+   "Article 32",
+   "Article 21"
+  ],
+  "answer": 3,
+  "explanation": "Article 21 guarantees life and personal liberty.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-002",
+  "subject": "general-awareness",
+  "topic": "Polity",
+  "question": "On which date was the Constitution of India adopted?",
+  "options": [
+   "26 January 1950",
+   "15 August 1947",
+   "2 October 1949",
+   "26 November 1949"
+  ],
+  "answer": 3,
+  "explanation": "It was adopted in 1949 and came into force in 1950.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-003",
+  "subject": "general-awareness",
+  "topic": "Polity",
+  "question": "What is the maximum strength of the Rajya Sabha?",
+  "options": [
+   "245",
+   "552",
+   "250",
+   "238"
+  ],
+  "answer": 2,
+  "explanation": "The Constitution sets a maximum of 250.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-004",
+  "subject": "general-awareness",
+  "topic": "Polity",
+  "question": "Which amendment gave constitutional status to Panchayati Raj?",
+  "options": [
+   "42nd",
+   "73rd",
+   "44th",
+   "86th"
+  ],
+  "answer": 1,
+  "explanation": "The 73rd Amendment added Part IX.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-005",
+  "subject": "general-awareness",
+  "topic": "Polity",
+  "question": "Who was the first President of India?",
+  "options": [
+   "Rajendra Prasad",
+   "Jawaharlal Nehru",
+   "S. Radhakrishnan",
+   "B. R. Ambedkar"
+  ],
+  "answer": 0,
+  "explanation": "Rajendra Prasad took office in 1950.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-006",
+  "subject": "general-awareness",
+  "topic": "History",
+  "question": "In which year was the Battle of Plassey fought?",
+  "options": [
+   "1764",
+   "1857",
+   "1757",
+   "1761"
+  ],
+  "answer": 2,
+  "explanation": "It was fought in 1757.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-007",
+  "subject": "general-awareness",
+  "topic": "History",
+  "question": "In which year did the Dandi March take place?",
+  "options": [
+   "1920",
+   "1942",
+   "1919",
+   "1930"
+  ],
+  "answer": 3,
+  "explanation": "Gandhi led the Salt March in 1930.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-008",
+  "subject": "general-awareness",
+  "topic": "History",
+  "question": "In which year was the Quit India Movement launched?",
+  "options": [
+   "1942",
+   "1940",
+   "1945",
+   "1930"
+  ],
+  "answer": 0,
+  "explanation": "It began in August 1942.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-009",
+  "subject": "general-awareness",
+  "topic": "History",
+  "question": "Which ruler turned to Buddhism after the Kalinga War?",
+  "options": [
+   "Chandragupta Maurya",
+   "Harsha",
+   "Ashoka",
+   "Akbar"
+  ],
+  "answer": 2,
+  "explanation": "Ashoka changed after the Kalinga War.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-010",
+  "subject": "general-awareness",
+  "topic": "Geography",
+  "question": "Which is the largest planet in the solar system?",
+  "options": [
+   "Jupiter",
+   "Saturn",
+   "Neptune",
+   "Earth"
+  ],
+  "answer": 0,
+  "explanation": "Jupiter is the largest.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-011",
+  "subject": "general-awareness",
+  "topic": "Geography",
+  "question": "In which state is Chilika Lake?",
+  "options": [
+   "Odisha",
+   "Kerala",
+   "Andhra Pradesh",
+   "West Bengal"
+  ],
+  "answer": 0,
+  "explanation": "Chilika is a lagoon in Odisha.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-012",
+  "subject": "general-awareness",
+  "topic": "Geography",
+  "question": "Which state is famous for the Gir lions?",
+  "options": [
+   "Rajasthan",
+   "Gujarat",
+   "Madhya Pradesh",
+   "Assam"
+  ],
+  "answer": 1,
+  "explanation": "Gir National Park is in Gujarat.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-013",
+  "subject": "general-awareness",
+  "topic": "Geography",
+  "question": "Which state does Kaziranga National Park belong to?",
+  "options": [
+   "Tripura",
+   "Assam",
+   "Sikkim",
+   "Bihar"
+  ],
+  "answer": 1,
+  "explanation": "Kaziranga is known for one-horned rhinos.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-014",
+  "subject": "general-awareness",
+  "topic": "Science",
+  "question": "What is the SI unit of force?",
+  "options": [
+   "Newton",
+   "Joule",
+   "Watt",
+   "Pascal"
+  ],
+  "answer": 0,
+  "explanation": "Force is measured in newtons.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-015",
+  "subject": "general-awareness",
+  "topic": "Science",
+  "question": "Which vitamin deficiency causes scurvy?",
+  "options": [
+   "Vitamin A",
+   "Vitamin D",
+   "Vitamin C",
+   "Vitamin K"
+  ],
+  "answer": 2,
+  "explanation": "Scurvy results from a lack of vitamin C.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-016",
+  "subject": "general-awareness",
+  "topic": "Science",
+  "question": "Which part of the cell is called its powerhouse?",
+  "options": [
+   "Nucleus",
+   "Ribosome",
+   "Vacuole",
+   "Mitochondria"
+  ],
+  "answer": 3,
+  "explanation": "Mitochondria release energy.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-017",
+  "subject": "general-awareness",
+  "topic": "Science",
+  "question": "Which gas do plants absorb during photosynthesis?",
+  "options": [
+   "Carbon dioxide",
+   "Oxygen",
+   "Nitrogen",
+   "Hydrogen"
+  ],
+  "answer": 0,
+  "explanation": "Plants take in carbon dioxide.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-018",
+  "subject": "general-awareness",
+  "topic": "Science",
+  "question": "What is the chemical symbol of gold?",
+  "options": [
+   "Ag",
+   "Gd",
+   "Au",
+   "Go"
+  ],
+  "answer": 2,
+  "explanation": "Au comes from the Latin name aurum.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-019",
+  "subject": "general-awareness",
+  "topic": "Economy",
+  "question": "In which year was the Reserve Bank of India established?",
+  "options": [
+   "1947",
+   "1935",
+   "1949",
+   "1921"
+  ],
+  "answer": 1,
+  "explanation": "It began work in 1935.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-020",
+  "subject": "general-awareness",
+  "topic": "Economy",
+  "question": "Under which Article is the Finance Commission set up?",
+  "options": [
+   "Article 324",
+   "Article 280",
+   "Article 148",
+   "Article 360"
+  ],
+  "answer": 1,
+  "explanation": "Article 280 provides for it.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-021",
+  "subject": "general-awareness",
+  "topic": "Culture",
+  "question": "Who wrote India's national anthem?",
+  "options": [
+   "Rabindranath Tagore",
+   "Bankim Chandra Chattopadhyay",
+   "Sarojini Naidu",
+   "Muhammad Iqbal"
+  ],
+  "answer": 0,
+  "explanation": "Tagore wrote Jana Gana Mana.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-022",
+  "subject": "general-awareness",
+  "topic": "Culture",
+  "question": "Bharatanatyam is a classical dance form of which state?",
+  "options": [
+   "Kerala",
+   "Odisha",
+   "Manipur",
+   "Tamil Nadu"
+  ],
+  "answer": 3,
+  "explanation": "It developed in Tamil Nadu.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-023",
+  "subject": "general-awareness",
+  "topic": "Awards",
+  "question": "Which Indian won the Nobel Prize in Physics in 1930?",
+  "options": [
+   "Homi Bhabha",
+   "S. Chandrasekhar",
+   "C. V. Raman",
+   "Meghnad Saha"
+  ],
+  "answer": 2,
+  "explanation": "Raman was honoured for work on light scattering.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-024",
+  "subject": "general-awareness",
+  "topic": "Sports",
+  "question": "How many players from one team are on the field in cricket?",
+  "options": [
+   "9",
+   "10",
+   "12",
+   "11"
+  ],
+  "answer": 3,
+  "explanation": "A side has eleven players.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "general-awareness-025",
+  "subject": "general-awareness",
+  "topic": "Important Days",
+  "question": "On which date is National Science Day observed in India?",
+  "options": [
+   "5 June",
+   "28 February",
+   "14 November",
+   "29 August"
+  ],
+  "answer": 1,
+  "explanation": "It marks the discovery of the Raman effect.",
+  "source": "AI draft",
+  "reviewed": false
+ }
+]
