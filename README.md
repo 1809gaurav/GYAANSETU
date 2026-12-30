@@ -1,179 +1,161 @@
-# GyanSetu
+<div align="center">
 
-GyanSetu is an accessible, audio-first exam-preparation app focused on SSC
-CGL, CHSL, and MTS. The React frontend supports guest use; accounts enable
-server-synced progress and the GyanSarthi study helper.
+<img src="docs/banner.svg" alt="GyanSetu: audio-first SSC exam preparation for blind and low-vision students" width="100%">
 
-## Features
+<br>
 
-- SSC quizzes for Quant, Reasoning, English, General Awareness, and Mix, with
-  25-question attempts and score summaries.
-- Keyboard, screen-reader, speech-command, and read-aloud support, including
-  English and Hindi.
-- Device-stored guest progress, study activity, analytics, profile settings,
-  notes, and externally linked video playlists.
-- Optional registration and login with per-account quiz and study progress.
-- GyanSarthi answers short SSC-preparation questions in English or Hindi.
-  It requires login, has a daily per-user quota, and is rate-limited.
-- UPSC and Banking are marked as coming soon. Empty notes subjects are also
-  marked as coming soon; no exam content is invented.
+![For](https://img.shields.io/badge/For-Blind_and_low_vision_students-F97316?style=for-the-badge&labelColor=0B2A5B)
+![Exams](https://img.shields.io/badge/SSC-CGL_CHSL_MTS-15803D?style=for-the-badge&labelColor=0B2A5B)
+![Languages](https://img.shields.io/badge/Voice-Hindi_and_English-F97316?style=for-the-badge&labelColor=0B2A5B)
 
-## Architecture
+![React](https://img.shields.io/badge/React-18-F97316?style=flat-square&logo=react&logoColor=white&labelColor=0B2A5B)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-15803D?style=flat-square&logo=typescript&logoColor=white&labelColor=0B2A5B)
+![Vite](https://img.shields.io/badge/Vite-build-F97316?style=flat-square&logo=vite&logoColor=white&labelColor=0B2A5B)
+![Tailwind](https://img.shields.io/badge/Tailwind-CSS-15803D?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=0B2A5B)
+![Express](https://img.shields.io/badge/Express-API-F97316?style=flat-square&logo=express&logoColor=white&labelColor=0B2A5B)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-15803D?style=flat-square&logo=postgresql&logoColor=white&labelColor=0B2A5B)
+![Drizzle](https://img.shields.io/badge/Drizzle-ORM-F97316?style=flat-square&logo=drizzle&logoColor=white&labelColor=0B2A5B)
+![JWT](https://img.shields.io/badge/JWT-auth-15803D?style=flat-square&logo=jsonwebtokens&logoColor=white&labelColor=0B2A5B)
+![Gemini](https://img.shields.io/badge/Gemini-GyanSarthi-F97316?style=flat-square&logo=googlegemini&logoColor=white&labelColor=0B2A5B)
+![Vercel](https://img.shields.io/badge/Vercel-web-15803D?style=flat-square&logo=vercel&logoColor=white&labelColor=0B2A5B)
+![Render](https://img.shields.io/badge/Render-API-F97316?style=flat-square&logo=render&logoColor=white&labelColor=0B2A5B)
 
-```text
-client/       React + Vite frontend, features, accessible UI, and API client
-server/       Express API, validation, auth, services, and PostgreSQL access
-shared/       Shared and legacy types/schemas
-content/      Supplied question banks and user-provided notes
-migrations/   Committed Drizzle PostgreSQL migrations
-tests/        API, auth, quota, schema, quiz, accessibility-command, and stats tests
-```
+### Study with your voice, not your eyes.
 
-The browser calls same-origin `/api` URLs. Vercel rewrites those requests to
-the Render Express service. PostgreSQL stores accounts, questions, attempts,
-answers, study activity, settings, refresh-token records, and GyanSarthi usage
-counts. Guest progress remains on the device. Express trusts only Render's
-single ingress proxy hop for IP-based API rate limits. Vercel's `/api` rewrite
-disables response caching so authenticated responses stay private.
+An accessible exam preparation web app: speak to move around,<br>
+take quizzes, and listen to notes and exam guides.
 
-## Requirements and local setup
+<br>
 
-- Node.js 26.15.1 and npm
-- PostgreSQL
-- A modern browser; Chrome or Edge is recommended for Web Speech API support
+[**Live app**](https://gyansetu-khaki.vercel.app) · [**Live preview**](#-live-preview) · [**Screenshots**](#-screenshots) · [**How it works**](#-how-it-works) · [**Architecture**](#-architecture) · [**Quick start**](#-quick-start)
 
-```powershell
+<img src="docs/divider.svg" alt="" width="100%">
+
+</div>
+
+## ⚡ Live preview
+
+<div align="center">
+<img src="docs/live-preview.svg" alt="Animation: voice commands move the app from Home to a quiz, progress and the exam guide" width="100%">
+</div>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🖥️ Screenshots
+
+<img src="docs/screens.svg" alt="Sliding strip of GyanSetu screens" width="100%">
+
+<details>
+<summary><b>See each screen</b></summary>
+
+<table>
+<tr><td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home screen" width="240"><br><b>Home</b></td><td align="center" width="33%"><img src="docs/screenshots/quiz-select.png" alt="Choose a quiz screen" width="240"><br><b>Choose a quiz</b></td><td align="center" width="33%"><img src="docs/screenshots/quiz-question.png" alt="Quiz question screen" width="240"><br><b>Quiz question</b></td></tr>
+<tr><td align="center" width="33%"><img src="docs/screenshots/quiz-result.png" alt="Result screen" width="240"><br><b>Result</b></td><td align="center" width="33%"><img src="docs/screenshots/videos.png" alt="Video playlists screen" width="240"><br><b>Video playlists</b></td><td align="center" width="33%"><img src="docs/screenshots/notes.png" alt="Study notes screen" width="240"><br><b>Study notes</b></td></tr>
+<tr><td align="center" width="33%"><img src="docs/screenshots/exam-guide.png" alt="Exam guide screen" width="240"><br><b>Exam guide</b></td><td align="center" width="33%"><img src="docs/screenshots/stats.png" alt="Study stats screen" width="240"><br><b>Study stats</b></td><td align="center" width="33%"><img src="docs/screenshots/gyansarthi.png" alt="GyanSarthi screen" width="240"><br><b>GyanSarthi</b></td></tr>
+<tr><td align="center" width="33%"><img src="docs/screenshots/profile.png" alt="Profile screen" width="240"><br><b>Profile</b></td><td align="center" width="33%"><img src="docs/screenshots/login.png" alt="Sign in screen" width="240"><br><b>Sign in</b></td></tr>
+</table>
+
+</details>
+
+<!-- Add later: docs/screenshots/quiz-hindi.png and docs/screenshots/gyansarthi-answer.png -->
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🎯 What it solves
+
+| Problem for a blind or low-vision student | What GyanSetu does                                        |
+| ----------------------------------------- | --------------------------------------------------------- |
+| 👁️ **Screens need eyes**                  | Voice commands and read-aloud on the app’s pages          |
+| 🗣️ **Study apps are mostly English**      | Voice commands and read-aloud in Hindi as well as English |
+| 📝 **Practice is hard to do alone**       | 25-question quizzes that can be answered by voice         |
+| 📚 **Notes are visual**                   | PDF notes with readable text can be listened to           |
+| 🗓️ **Exam details are scattered**         | CGL, CHSL and MTS guides as short slides                  |
+| ❓ **Doubts need another person**         | GyanSarthi, an AI study helper (sign-in required)         |
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🧠 How it works
+
+<p align="center"><img src="docs/how-it-works.svg" alt="Voice control: double tap, listen, understand, act, speak back" width="100%"></p>
+
+<details>
+<summary><b>🎤 Sample voice commands</b></summary>
+
+| Say (English) | बोलिए (Hindi) | Does                     |
+| ------------- | ------------- | ------------------------ |
+| start quiz    | क्विज़ शुरू करो   | Opens quiz choices       |
+| next question | अगला सवाल     | Moves ahead one question |
+| option A      | विकल्प ए       | Picks an answer          |
+| skip          | छोड़ो          | Skips the question       |
+| explain       | समझाओ         | Reads the explanation    |
+| help          | मदद           | Lists commands           |
+
+Start listening with a double tap or double click, or press J or F twice.
+</details>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🏗️ Architecture
+
+<p align="center"><img src="docs/architecture.svg" alt="React app on Vercel, Express API on Render, PostgreSQL on Neon, Google Gemini" width="100%"></p>
+
+**Security:** passwords are hashed with Argon2id, access tokens are short-lived and kept in memory, refresh tokens rotate in HttpOnly cookies, and the AI key stays on the server.
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🚀 Quick start
+
+<details>
+<summary><b>Setup steps</b></summary>
+
+You need Node.js 26.15.1, npm and a PostgreSQL database.
+
+```bash
+git clone https://github.com/1809gaurav/GYAANSETU.git
+cd GYAANSETU
 npm ci
-Copy-Item .env.example .env
-```
-
-Set the required values in the local `.env` without committing or sharing it:
-
-- `DATABASE_URL`: PostgreSQL connection string.
-- `JWT_SECRET`: a strong, randomly generated secret.
-- `GEMINI_API_KEY`: Google Gemini key, server-side only.
-- `CORS_ORIGIN`: comma-separated allowed frontend origins, without paths.
-
-To run the client and API, use separate terminals:
-
-```powershell
-npm run dev
-npm run dev:server
-```
-
-The Vite development server proxies `/api` to `http://localhost:5000`. The
-server reads `PORT` (defaults to `5000`) and listens on `0.0.0.0`. Its health
-endpoint is `http://localhost:5000/api/health`.
-
-## Environment variables
-
-| Variable                 | Used by                               | Notes                                              |
-| ------------------------ | ------------------------------------- | -------------------------------------------------- |
-| `DATABASE_URL`           | Render API / local API and DB scripts | PostgreSQL URL; keep private.                      |
-| `JWT_SECRET`             | Render API / local API                | Strong random secret; keep private.                |
-| `GEMINI_API_KEY`         | Render API / local API                | Server-side only; never use a `VITE_` name.        |
-| `GEMINI_MODEL`           | Render API / local API                | Defaults to `gemini-3.5-flash-lite`.               |
-| `GYANSARTHI_DAILY_LIMIT` | Render API / local API                | Defaults to `10`; positive integer.                |
-| `CORS_ORIGIN`            | Render API / local API                | Exact frontend origins, comma-separated.           |
-| `PORT`                   | Render / local API                    | Render supplies it; local default is `5000`.       |
-| `NODE_ENV`               | Render / local API                    | Set to `production` on Render.                     |
-| `NODE_VERSION`           | Render                                | Set to `26.15.1` in the Blueprint.                 |
-| `VITE_API_URL`           | Frontend, optional                    | Leave unset for the Vercel same-origin rewrite.    |
-| `REPL_ID`                | Local Replit tooling                  | Optional; enables Replit-only development plugins. |
-
-`.env.example` lists variable names only. Do not commit `.env`, credentials,
-`node_modules/`, or `dist/`.
-
-## Database setup
-
-The API and scripts load `.env` when present. Review migration SQL before
-applying migrations. For a new database:
-
-```powershell
+cp .env.example .env    # then fill in the values
 npm run db:migrate
 npm run db:seed
 ```
 
-The seed upserts the supplied question banks by ID, preserves the `reviewed`
-flag, and is safe to run repeatedly. It does not delete quiz attempts. The
-database migration is a separate, deliberate step; do not run it against a
-production database until its target URL and SQL have been reviewed.
+Run these in two terminals:
 
-## GyanSarthi and privacy
-
-GyanSarthi uses the Google Gemini REST API with the default
-`gemini-3.5-flash-lite` model. The provider key is read only by the server and
-is sent in the provider request header. Questions and answers are not stored or
-logged by GyanSetu; only daily per-user usage counts are stored in PostgreSQL.
-Failed or timed-out provider requests release their reserved quota.
-
-AI answers can be wrong. Users are told not to share personal information.
-Google's Gemini free-tier terms may allow prompts to be used to improve Google
-products; review the current provider terms before production use.
-
-## Checks and builds
-
-```powershell
-npm run lint
-npm run format:check
-npm run check
-npm test
-npm run build
-npm run build:server
+```bash
+npm run dev:server    # API on http://localhost:5000
+npm run dev           # web app
 ```
 
-`npm run build` creates the static frontend at `dist/public`.
-`npm run build:server` creates the API bundle at `dist/index.js`.
+| Variable                 | Purpose                                 |
+| ------------------------ | --------------------------------------- |
+| `DATABASE_URL`           | PostgreSQL connection string            |
+| `JWT_SECRET`             | Long random secret                      |
+| `CORS_ORIGIN`            | Allowed frontend address                |
+| `GEMINI_API_KEY`         | Google Gemini key, server only          |
+| `GEMINI_MODEL`           | Gemini model name                       |
+| `GYANSARTHI_DAILY_LIMIT` | Questions per user per day (default 10) |
 
-## Deployment
+Checks: `npm test`, `npm run lint`, `npm run check`, `npm run build`, `npm run build:server`.
+</details>
 
-### Render API
+<details>
+<summary><b>Deployment</b></summary>
 
-1. Create a Render Web Service from this repository's `render.yaml` Blueprint.
-   The service uses Node 26.15.1, builds with
-   `npm ci --include=dev && npm run build:server`, starts with `npm start`, and
-   checks `/api/health`.
-2. Set `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, and `CORS_ORIGIN` in
-   Render's environment settings. The Blueprint prompts for these values;
-   never place secret values in the YAML or source control. Set `CORS_ORIGIN`
-   to the exact Vercel production origin after it is known.
-3. Keep `GEMINI_MODEL=gemini-3.5-flash-lite` and
-   `GYANSARTHI_DAILY_LIMIT=10` unless you intentionally change them.
-   Render supplies `PORT`; the server binds to `0.0.0.0`.
-4. For a new production database, run the reviewed migrations before using the
-   API, then seed the supplied question banks. Do not run migration commands
-   until you have verified they target the intended production database.
-5. Verify `https://<render-service>.onrender.com/api/health` responds with a
-   successful status.
+- **API (Render):** create a Blueprint from `render.yaml` and set the secret variables.
+- **Web (Vercel):** build with `npm run build:client`, output `dist/public`. `vercel.json` sends `/api` to the Render service.
+- Set `CORS_ORIGIN` on Render to the Vercel address.
 
-### Vercel frontend
+</details>
 
-1. Replace the placeholder host in `vercel.json`:
-   `replace-with-render-service.onrender.com` with the exact Render service
-   hostname. The `/api/:path*` rewrite must remain before the SPA rewrite.
-2. Import the repository in Vercel with the repository root as the project
-   root. Use the Vite preset, `npm ci`, build command `npm run build:client`,
-   and output directory `dist/public`.
-3. Use Node.js 26.x for the Vercel build. Leave `VITE_API_URL` unset so the
-   browser uses the same-origin rewrite.
-4. After the Vercel production origin is known, set Render's `CORS_ORIGIN` to
-   that exact origin and redeploy the API.
-5. Test direct frontend routes, account registration/login/logout, progress
-   sync, `/api/health`, and an authenticated English and Hindi GyanSarthi
-   request. Confirm guest requests receive the sign-in message.
+<img src="docs/divider.svg" alt="" width="100%">
 
-Do not push or deploy this branch until you explicitly approve it. Vercel
-deploys from its connected Git branch; Render Blueprint services also deploy
-from their connected repository branch.
+## 📌 Good to know
 
-## AI tools used
+- Quiz questions are AI-drafted practice questions and are still under review.
+- GyanSarthi can be wrong. Please do not share personal information with it.
+- Check exam dates on [ssc.gov.in](https://ssc.gov.in).
+- Voice features depend on browser support; Chrome is recommended.
 
-The application AI feature uses Google Gemini through the server-side REST
-provider described above. It does not call an AI provider directly from the
-browser. No Vercel AI SDK or OpenAI client is used by this integration.
+## 🤝 Built with AI help
 
-## Content requiring review
-
-The existing Exam Guide contains SSC dates labeled 2024. They are outdated and
-have not been replaced with new dates. Please provide current, verified
-schedule content before relying on that screen.
+Code was written with GitHub Copilot, and planning, question drafts and documentation with Claude. GyanSarthi uses Google Gemini.
