@@ -1,0 +1,402 @@
+[
+ {
+  "id": "quant-001",
+  "subject": "quant",
+  "topic": "Percentage",
+  "question": "What is 15% of 240?",
+  "options": [
+   "32",
+   "36",
+   "38",
+   "42"
+  ],
+  "answer": 1,
+  "explanation": "10% is 24 and 5% is 12, so the total is 36.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-002",
+  "subject": "quant",
+  "topic": "Percentage",
+  "question": "A number increased by 20% becomes 180. What is the number?",
+  "options": [
+   "144",
+   "160",
+   "156",
+   "150"
+  ],
+  "answer": 3,
+  "explanation": "180 divided by 1.2 is 150.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-003",
+  "subject": "quant",
+  "topic": "Percentage",
+  "question": "A price rises by 10% and then falls by 10%. What is the net change?",
+  "options": [
+   "No change",
+   "1% decrease",
+   "1% increase",
+   "2% decrease"
+  ],
+  "answer": 1,
+  "explanation": "1.1 times 0.9 is 0.99, a 1% decrease.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-004",
+  "subject": "quant",
+  "topic": "Profit and Loss",
+  "question": "An item bought for Rs 400 is sold for Rs 500. What is the profit percent?",
+  "options": [
+   "20%",
+   "15%",
+   "25%",
+   "30%"
+  ],
+  "answer": 2,
+  "explanation": "Profit 100 on cost 400 is 25%.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-005",
+  "subject": "quant",
+  "topic": "Profit and Loss",
+  "question": "An article costing Rs 800 is sold at a 15% loss. What is the selling price?",
+  "options": [
+   "Rs 660",
+   "Rs 700",
+   "Rs 720",
+   "Rs 680"
+  ],
+  "answer": 3,
+  "explanation": "85% of 800 is 680.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-006",
+  "subject": "quant",
+  "topic": "Discount",
+  "question": "A shirt marked Rs 1200 is sold at a 25% discount. What is the selling price?",
+  "options": [
+   "Rs 900",
+   "Rs 875",
+   "Rs 950",
+   "Rs 960"
+  ],
+  "answer": 0,
+  "explanation": "75% of 1200 is 900.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-007",
+  "subject": "quant",
+  "topic": "Ratio",
+  "question": "Divide Rs 560 in the ratio 3 to 5. What is the larger share?",
+  "options": [
+   "Rs 210",
+   "Rs 336",
+   "Rs 360",
+   "Rs 350"
+  ],
+  "answer": 3,
+  "explanation": "Five of eight parts of 560 is 350.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-008",
+  "subject": "quant",
+  "topic": "Average",
+  "question": "What is the average of 12, 18, 24, 30 and 36?",
+  "options": [
+   "24",
+   "22",
+   "26",
+   "28"
+  ],
+  "answer": 0,
+  "explanation": "The sum is 120 and 120 divided by 5 is 24.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-009",
+  "subject": "quant",
+  "topic": "Average",
+  "question": "The average of 5 numbers is 20. If one number is removed, the average becomes 18. Which number was removed?",
+  "options": [
+   "22",
+   "28",
+   "26",
+   "30"
+  ],
+  "answer": 1,
+  "explanation": "100 minus 72 is 28.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-010",
+  "subject": "quant",
+  "topic": "Simple Interest",
+  "question": "What is the simple interest on Rs 5000 at 8% per year for 3 years?",
+  "options": [
+   "Rs 1000",
+   "Rs 1250",
+   "Rs 1200",
+   "Rs 1300"
+  ],
+  "answer": 2,
+  "explanation": "5000 times 8 times 3 divided by 100 is 1200.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-011",
+  "subject": "quant",
+  "topic": "Compound Interest",
+  "question": "What is the compound interest on Rs 10000 at 10% per year for 2 years, compounded yearly?",
+  "options": [
+   "Rs 2000",
+   "Rs 2200",
+   "Rs 1100",
+   "Rs 2100"
+  ],
+  "answer": 3,
+  "explanation": "The amount is 12100, so interest is 2100.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-012",
+  "subject": "quant",
+  "topic": "Time and Work",
+  "question": "A does a job in 10 days and B in 15 days. How many days do they take together?",
+  "options": [
+   "6 days",
+   "5 days",
+   "8 days",
+   "12.5 days"
+  ],
+  "answer": 0,
+  "explanation": "One tenth plus one fifteenth is one sixth.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-013",
+  "subject": "quant",
+  "topic": "Time and Work",
+  "question": "8 workers finish a job in 12 days. How many days will 6 workers take?",
+  "options": [
+   "9 days",
+   "14 days",
+   "16 days",
+   "18 days"
+  ],
+  "answer": 2,
+  "explanation": "96 worker-days divided by 6 is 16.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-014",
+  "subject": "quant",
+  "topic": "Speed and Distance",
+  "question": "A car travels 180 km in 3 hours. What is its speed in metres per second?",
+  "options": [
+   "16.67",
+   "18",
+   "15",
+   "20"
+  ],
+  "answer": 0,
+  "explanation": "60 km per hour times 5 by 18 is about 16.67.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-015",
+  "subject": "quant",
+  "topic": "Speed and Distance",
+  "question": "A train 150 metres long crosses a pole in 10 seconds. What is its speed in km per hour?",
+  "options": [
+   "45",
+   "60",
+   "54",
+   "72"
+  ],
+  "answer": 2,
+  "explanation": "15 metres per second is 54 km per hour.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-016",
+  "subject": "quant",
+  "topic": "Number System",
+  "question": "What is the HCF of 36 and 48?",
+  "options": [
+   "6",
+   "12",
+   "18",
+   "24"
+  ],
+  "answer": 1,
+  "explanation": "12 is the largest number dividing both.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-017",
+  "subject": "quant",
+  "topic": "Number System",
+  "question": "What is the LCM of 12 and 18?",
+  "options": [
+   "24",
+   "54",
+   "72",
+   "36"
+  ],
+  "answer": 3,
+  "explanation": "36 is the smallest common multiple.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-018",
+  "subject": "quant",
+  "topic": "Number System",
+  "question": "What is the remainder when 125 is divided by 8?",
+  "options": [
+   "3",
+   "4",
+   "7",
+   "5"
+  ],
+  "answer": 3,
+  "explanation": "8 times 15 is 120, leaving 5.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-019",
+  "subject": "quant",
+  "topic": "Simplification",
+  "question": "What is 12 plus 8 multiplied by 5, minus 6?",
+  "options": [
+   "94",
+   "46",
+   "40",
+   "52"
+  ],
+  "answer": 1,
+  "explanation": "Multiply first: 12 plus 40 minus 6 is 46.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-020",
+  "subject": "quant",
+  "topic": "Algebra",
+  "question": "If 3x + 7 = 31, what is x?",
+  "options": [
+   "6",
+   "9",
+   "8",
+   "12"
+  ],
+  "answer": 2,
+  "explanation": "3x is 24, so x is 8.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-021",
+  "subject": "quant",
+  "topic": "Algebra",
+  "question": "If x plus 1 by x equals 5, what is x squared plus 1 by x squared?",
+  "options": [
+   "25",
+   "23",
+   "27",
+   "21"
+  ],
+  "answer": 1,
+  "explanation": "5 squared minus 2 is 23.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-022",
+  "subject": "quant",
+  "topic": "Geometry",
+  "question": "Two angles of a triangle are 50 and 60 degrees. What is the third angle?",
+  "options": [
+   "70 degrees",
+   "60 degrees",
+   "80 degrees",
+   "90 degrees"
+  ],
+  "answer": 0,
+  "explanation": "180 minus 110 is 70.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-023",
+  "subject": "quant",
+  "topic": "Mensuration",
+  "question": "What is the area of a circle of radius 7 cm, taking pi as 22 by 7?",
+  "options": [
+   "154 square cm",
+   "144 square cm",
+   "44 square cm",
+   "308 square cm"
+  ],
+  "answer": 0,
+  "explanation": "22 by 7 times 49 is 154.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-024",
+  "subject": "quant",
+  "topic": "Mensuration",
+  "question": "A rectangle is 12 m long and 5 m wide. What is the length of its diagonal?",
+  "options": [
+   "13 m",
+   "15 m",
+   "17 m",
+   "12.5 m"
+  ],
+  "answer": 0,
+  "explanation": "The square root of 144 plus 25 is 13.",
+  "source": "AI draft",
+  "reviewed": false
+ },
+ {
+  "id": "quant-025",
+  "subject": "quant",
+  "topic": "Trigonometry",
+  "question": "What is the value of sin 30 degrees plus cos 60 degrees?",
+  "options": [
+   "0.5",
+   "1.5",
+   "1",
+   "0"
+  ],
+  "answer": 2,
+  "explanation": "Each value is one half.",
+  "source": "AI draft",
+  "reviewed": false
+ }
+]
