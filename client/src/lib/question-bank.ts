@@ -1,5 +1,6 @@
 import englishQuestions from "../../../content/questions/english.json";
 import generalAwarenessQuestions from "../../../content/questions/general-awareness.json";
+import hindiQuestionData from "../../../content/questions-hi.json";
 import quantQuestions from "../../../content/questions/quant.json";
 import reasoningQuestions from "../../../content/questions/reasoning.json";
 
@@ -25,8 +26,67 @@ export interface QuizQuestion {
   reviewed?: boolean;
 }
 
+export interface QuestionDisplayContent {
+  question: string;
+  options: string[];
+  explanation: string;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateHindiQuestionTranslations(
+  value: unknown,
+  questions: readonly QuizQuestion[],
+): Readonly<Record<string, QuestionDisplayContent>> {
+  if (!isRecord(value)) {
+    throw new Error(
+      "Hindi question translations must be an object keyed by id",
+    );
+  }
+
+  const questionsById: Record<string, QuestionDisplayContent> = {};
+  const questionIds = new Set(questions.map((question) => question.id));
+
+  for (const question of questions) {
+    const translation = value[question.id];
+    if (!isRecord(translation)) {
+      throw new Error(
+        `Missing Hindi translation for question "${question.id}"`,
+      );
+    }
+
+    const translatedQuestion = translation.question;
+    const translatedExplanation = translation.explanation;
+    const translatedOptions = translation.options;
+    if (
+      typeof translatedQuestion !== "string" ||
+      typeof translatedExplanation !== "string" ||
+      !Array.isArray(translatedOptions) ||
+      translatedOptions.length !== 4 ||
+      !translatedOptions.every(
+        (option: unknown): option is string => typeof option === "string",
+      )
+    ) {
+      throw new Error(`Hindi translation for "${question.id}" is invalid`);
+    }
+
+    questionsById[question.id] = {
+      question: translatedQuestion,
+      options: translatedOptions,
+      explanation: translatedExplanation,
+    };
+  }
+
+  const extraIds = Object.keys(value).filter((id) => !questionIds.has(id));
+  if (extraIds.length > 0) {
+    throw new Error(
+      `Hindi translations contain unknown ids: ${extraIds.join(", ")}`,
+    );
+  }
+
+  return questionsById;
 }
 
 export function validateQuestionBank(
@@ -135,6 +195,30 @@ export const questionBanks: Record<QuestionSubject, QuizQuestion[]> = {
     "general-awareness",
   ),
 };
+
+export const hindiQuestionTranslations = validateHindiQuestionTranslations(
+  hindiQuestionData,
+  Object.values(questionBanks).flat(),
+);
+
+export function getQuestionDisplayContent(
+  question: QuizQuestion,
+  language: "english" | "hindi",
+): QuestionDisplayContent {
+  if (language === "english") {
+    return {
+      question: question.question,
+      options: question.options,
+      explanation: question.explanation,
+    };
+  }
+
+  const translation = hindiQuestionTranslations[question.id];
+  if (!translation) {
+    throw new Error(`Hindi translation not found for "${question.id}"`);
+  }
+  return translation;
+}
 
 function shuffle<T>(values: readonly T[], random: () => number): T[] {
   const shuffled = [...values];

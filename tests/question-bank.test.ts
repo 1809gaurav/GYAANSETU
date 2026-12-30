@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   createQuizAttempt,
+  getQuestionDisplayContent,
   questionBanks,
   QUESTION_SUBJECTS,
   validateQuestionBank,
@@ -71,4 +72,18 @@ test("Mix has 25 unique questions with six or seven from every subject", () => {
     Array.from(counts.values()).sort((first, second) => first - second),
     [6, 6, 6, 7],
   );
+});
+
+test("switching display language preserves the question id and answer index", () => {
+  const attempt = createQuizAttempt("quant", () => 0);
+  const question = attempt[0];
+  const answerIndex = question.answer;
+  const english = getQuestionDisplayContent(question, "english");
+  const hindi = getQuestionDisplayContent(question, "hindi");
+
+  assert.notEqual(hindi.question, english.question);
+  assert.equal(hindi.options.length, 4);
+  assert.equal(question.id, attempt[0].id);
+  assert.equal(question.answer, answerIndex);
+  assert.deepEqual(question.options, english.options);
 });
