@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
+import type { RecognitionResult } from "@/lib/voice-results";
 
 type SpeechRecognitionOptions = {
   enableGlobalShortcuts?: boolean;
@@ -9,11 +10,13 @@ export function useSpeechRecognition(
   { enableGlobalShortcuts = true }: SpeechRecognitionOptions = {},
 ) {
   const [isListening, setIsListening] = useState(false);
-  const [transcript, setTranscript] = useState("");
+  const [recognitionResult, setRecognitionResult] =
+    useState<RecognitionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const resultIdRef = useRef(0);
 
   // Check if speech recognition is supported
   const isSupported =
@@ -43,7 +46,10 @@ export function useSpeechRecognition(
 
       // Use the highest confidence alternative
       const transcript = lastResult[0].transcript.trim().toLowerCase();
-      setTranscript(transcript);
+      setRecognitionResult({
+        id: ++resultIdRef.current,
+        transcript,
+      });
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
@@ -72,7 +78,6 @@ export function useSpeechRecognition(
     }
 
     try {
-      setTranscript("");
       setError(null);
       recognitionRef.current.start();
 
@@ -211,7 +216,7 @@ export function useSpeechRecognition(
 
   return {
     isListening,
-    transcript,
+    recognitionResult,
     error,
     startListening,
     stopListening,

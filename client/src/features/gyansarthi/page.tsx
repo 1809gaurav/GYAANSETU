@@ -9,6 +9,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
 import { useAuth } from "@/hooks/use-auth";
+import { isNewRecognitionResult } from "@/lib/voice-results";
 import {
   askGyanSarthi,
   GYANSARTHI_RETRY_MESSAGE,
@@ -29,7 +30,7 @@ export default function GyanSarthiPage() {
   const { speak, stop, isSpeaking } = useTTS();
   const {
     isListening,
-    transcript,
+    recognitionResult,
     error: speechError,
     startListening,
     stopListening,
@@ -40,6 +41,7 @@ export default function GyanSarthiPage() {
   const [latestReply, setLatestReply] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const messageId = useRef(0);
+  const lastProcessedResultId = useRef<number | null>(null);
   const guestMessageAnnounced = useRef(false);
   const title = language === "hindi" ? "ज्ञान सारथी" : "GyanSarthi";
 
@@ -56,11 +58,22 @@ export default function GyanSarthiPage() {
   }, [loading, speak, user]);
 
   useEffect(() => {
-    if (!transcript) return;
+    if (
+      !recognitionResult ||
+      !isNewRecognitionResult(
+        lastProcessedResultId.current,
+        recognitionResult.id,
+      )
+    ) {
+      return;
+    }
+    lastProcessedResultId.current = recognitionResult.id;
     setDraft((current) =>
-      current.trim() ? `${current.trimEnd()} ${transcript}` : transcript,
+      current.trim()
+        ? `${current.trimEnd()} ${recognitionResult.transcript}`
+        : recognitionResult.transcript,
     );
-  }, [transcript]);
+  }, [recognitionResult]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

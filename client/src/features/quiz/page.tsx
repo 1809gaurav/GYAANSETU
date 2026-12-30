@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Redirect, useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +22,7 @@ import {
   upsertQuizResult,
 } from "@/lib/quiz-progress";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
+import { isNewRecognitionResult } from "@/lib/voice-results";
 import {
   ArrowLeft,
   ArrowRight,
@@ -47,8 +48,9 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
   const { language, setLanguage } = useLanguage();
   const { user, authenticatedFetch } = useAuth();
   const { speak, stop: stopSpeaking } = useTTS();
-  const { transcript, isListening, startListening, stopListening } =
+  const { recognitionResult, isListening, startListening, stopListening } =
     useSpeechRecognition(language);
+  const lastProcessedResultId = useRef<number | null>(null);
   const questions = useMemo(() => createQuizAttempt(category), [category]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
@@ -313,10 +315,17 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
   );
 
   useEffect(() => {
-    if (transcript && isListening) {
-      handleVoiceCommand(transcript);
+    if (
+      recognitionResult &&
+      isNewRecognitionResult(
+        lastProcessedResultId.current,
+        recognitionResult.id,
+      )
+    ) {
+      lastProcessedResultId.current = recognitionResult.id;
+      handleVoiceCommand(recognitionResult.transcript);
     }
-  }, [handleVoiceCommand, isListening, transcript]);
+  }, [handleVoiceCommand, recognitionResult]);
 
   useEffect(() => {
     if (!showExplanation) {
