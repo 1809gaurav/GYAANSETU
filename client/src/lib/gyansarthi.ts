@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiUrl } from "./api";
+import { translate } from "./translations";
 
 export const GYANSARTHI_SIGN_IN_MESSAGE = "Please sign in to use GyanSarthi.";
 export const GYANSARTHI_RETRY_MESSAGE = "Please try again later.";
@@ -7,9 +8,7 @@ export const GYANSARTHI_RETRY_MESSAGE = "Please try again later.";
 export function getGyanSarthiSignInMessage(
   language: "english" | "hindi",
 ): string {
-  return language === "hindi"
-    ? "GyanSarthi का उपयोग करने के लिए कृपया साइन इन करें।"
-    : GYANSARTHI_SIGN_IN_MESSAGE;
+  return translate("gyan.signInMessage", language);
 }
 
 export function getGyanSarthiRetryMessage(

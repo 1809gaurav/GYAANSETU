@@ -7,7 +7,8 @@ import TricolorHeader from "@/components/layout/tricolor-header";
 import BottomNavigation from "@/components/layout/bottom-navigation";
 import { useTTS } from "@/hooks/use-tts";
 import { toast } from "@/hooks/use-toast";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
+import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import {
@@ -27,6 +28,15 @@ import {
   readQuizProgress,
 } from "@/lib/quiz-progress";
 import { clearStudyActivity } from "@/lib/study-stats";
+import {
+  getVoiceConfirmationResponse,
+  getVoiceNavigationPath,
+  isGlobalVoiceCommand,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
+import { voiceCommandProcessor } from "@/lib/voice-commands";
+
+type ConfirmationAction = "clear" | "logout" | "delete";
 
 type Preferences = {
   preferredLanguage: "english" | "hindi";
@@ -69,14 +79,19 @@ function readPreferences(language: "english" | "hindi"): Preferences {
 
 export default function Profile() {
   const { language, setLanguage } = useLanguage();
+  const t = useTranslation();
   const { user, notice, logout, deleteAccount, authenticatedFetch } = useAuth();
   const [, setLocation] = useLocation();
   const [preferences, setPreferences] = useState(() =>
     readPreferences(language),
   );
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [pendingConfirmation, setPendingConfirmation] =
+    useState<ConfirmationAction | null>(null);
 
   const { speak } = useTTS();
+  const { recognitionResults, consumeRecognitionResult } =
+    useSpeechRecognition();
   const lastUpdated =
     language === "hindi" ? "25 दिसंबर 2026" : "25 December 2026";
 
@@ -101,33 +116,32 @@ export default function Profile() {
     } catch (error) {
       console.error("Could not save profile preferences:", error);
       toast({
-        title: "Settings Not Saved",
-        description: "Your browser could not save these settings.",
+        title: t("profile.settingsNotSavedTitle"),
+        description: t("profile.settingsNotSaved"),
         variant: "destructive",
       });
       return;
     }
     setPreferences(newPreferences);
     toast({
-      title: "Settings Updated",
-      description: "Your preferences have been saved on this device.",
+      title: t("profile.settingsUpdated"),
+      description: t("profile.settingsSaved"),
     });
   };
 
   const handleLanguageChange = (language: "english" | "hindi") => {
     setLanguage(language);
     handlePreferenceChange("preferredLanguage", language);
-    const message =
-      language === "english"
-        ? "Language preference changed to English"
-        : "भाषा वरीयता हिंदी में बदली गई";
+    const message = t("common.languageChanged", {
+      language: language === "english" ? t("home.english") : t("home.hindi"),
+    });
     speak(message, language);
   };
 
   const handleVoiceToggle = (enabled: boolean) => {
     handlePreferenceChange("voiceEnabled", enabled);
     speak(
-      enabled ? "Voice features enabled" : "Voice features disabled",
+      enabled ? t("profile.voiceEnabled") : t("profile.voiceDisabled"),
       language,
     );
   };
@@ -135,7 +149,7 @@ export default function Profile() {
   const handleContrastToggle = (enabled: boolean) => {
     handlePreferenceChange("highContrastMode", enabled);
     speak(
-      enabled ? "High contrast mode enabled" : "High contrast mode disabled",
+      enabled ? t("profile.contrastEnabled") : t("profile.contrastDisabled"),
       language,
     );
 
@@ -164,60 +178,52 @@ export default function Profile() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      speak("Progress data exported successfully as a JSON file.", language);
+      speak(t("profile.exported"), language);
       toast({
-        title: "Export Successful",
-        description: "Your device progress has been downloaded.",
+        title: t("profile.exportTitle"),
+        description: t("profile.exportDescription"),
       });
     } catch (error) {
       console.error("Export error:", error);
-      speak("Failed to export progress data.", language);
+      speak(t("profile.exportFailed"), language);
       toast({
-        title: "Export Failed",
-        description: "There was an error exporting your data.",
+        title: t("profile.exportFailureTitle"),
+        description: t("profile.exportFailureDescription"),
         variant: "destructive",
       });
     }
   };
 
   const handleClearData = async () => {
-    if (
-      confirm(
-        preferences.preferredLanguage === "english"
-          ? "Are you sure you want to clear all your progress data? This action cannot be undone."
-          : "क्या आप वाकई अपना सारा प्रगति डेटा मिटाना चाहते हैं? इस क्रिया को पूर्ववत नहीं किया जा सकता है।",
-      )
-    ) {
-      try {
-        if (user) {
-          const response = await authenticatedFetch("/api/device-progress", {
-            method: "DELETE",
-          });
-          if (!response.ok) {
-            throw new Error(
-              `Server progress could not be cleared (${response.status})`,
-            );
-          }
+    try {
+      if (user) {
+        const response = await authenticatedFetch("/api/device-progress", {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          throw new Error(
+            `Server progress could not be cleared (${response.status})`,
+          );
         }
-        clearQuizProgress(window.localStorage);
-        clearStudyActivity(window.localStorage);
-        window.localStorage.removeItem("gyansetu-offline-content");
-        notifyProgressChanged();
-
-        speak("All progress data has been cleared successfully.", language);
-        toast({
-          title: "Data Cleared",
-          description: "Your progress has been reset.",
-        });
-      } catch (error) {
-        console.error("Clear data error:", error);
-        speak("Failed to clear progress data.", language);
-        toast({
-          title: "Clear Failed",
-          description: "There was an error clearing your progress data.",
-          variant: "destructive",
-        });
       }
+      clearQuizProgress(window.localStorage);
+      clearStudyActivity(window.localStorage);
+      window.localStorage.removeItem("gyansetu-offline-content");
+      notifyProgressChanged();
+
+      speak(t("profile.cleared"), language);
+      toast({
+        title: t("profile.clearTitle"),
+        description: t("profile.clearDescription"),
+      });
+    } catch (error) {
+      console.error("Clear data error:", error);
+      speak(t("profile.clearFailed"), language);
+      toast({
+        title: t("profile.clearFailureTitle"),
+        description: t("profile.clearFailureDescription"),
+        variant: "destructive",
+      });
     }
   };
 
@@ -225,30 +231,124 @@ export default function Profile() {
     setAccountError(null);
     try {
       await logout();
+      speak(t("profile.signedOut"), language);
     } catch (error) {
       setAccountError(
-        error instanceof Error ? error.message : "Sign out failed.",
+        error instanceof Error ? error.message : t("profile.logoutFailed"),
       );
     }
   };
 
   const handleDeleteAccount = async () => {
-    if (
-      !confirm(
-        "Permanently delete your account and all associated data? This cannot be undone.",
-      )
-    ) {
-      return;
-    }
     setAccountError(null);
     try {
       await deleteAccount();
+      speak(t("profile.accountDeleted"), language);
     } catch (error) {
       setAccountError(
-        error instanceof Error ? error.message : "Account deletion failed.",
+        error instanceof Error ? error.message : t("profile.deleteFailed"),
       );
     }
   };
+
+  const requestConfirmation = (action: ConfirmationAction) => {
+    setPendingConfirmation(action);
+    const message =
+      action === "clear"
+        ? t("profile.confirmClear")
+        : action === "logout"
+          ? t("profile.confirmSignOut")
+          : t("profile.confirmDelete");
+    speak(`${message} ${t("profile.confirmPrompt")}`, language);
+  };
+
+  const confirmPendingAction = async () => {
+    const action = pendingConfirmation;
+    setPendingConfirmation(null);
+    if (action === "clear") await handleClearData();
+    if (action === "logout") await handleLogout();
+    if (action === "delete") await handleDeleteAccount();
+  };
+
+  useEffect(() => {
+    for (const result of recognitionResults) {
+      if (
+        !consumeRecognitionResult(result.id) ||
+        getVoiceNavigationPath(result.transcript) ||
+        isGlobalVoiceCommand(result.transcript) ||
+        isStopListeningCommand(result.transcript)
+      ) {
+        continue;
+      }
+      const command = result.transcript
+        .toLowerCase()
+        .trim()
+        .replace(/[.,!?।]/g, "")
+        .replace(/\s+/g, " ");
+      if (pendingConfirmation) {
+        const response = getVoiceConfirmationResponse(command);
+        if (response === "yes") {
+          void confirmPendingAction();
+        } else if (response === "no") {
+          setPendingConfirmation(null);
+          speak(t("profile.confirmNo"), language);
+        }
+        continue;
+      }
+
+      if (["normal test", "test speech", "सामान्य टेस्ट"].includes(command)) {
+        speak(t("profile.normalTestText"), language, { rate: 1 });
+      } else if (["slow test", "धीमा टेस्ट"].includes(command)) {
+        speak(t("profile.slowTestText"), language, { rate: 0.7 });
+      } else if (["voice on", "आवाज़ चालू"].includes(command)) {
+        handleVoiceToggle(true);
+      } else if (["voice off", "आवाज़ बंद"].includes(command)) {
+        handleVoiceToggle(false);
+      } else if (["high contrast on", "कंट्रास्ट चालू"].includes(command)) {
+        handleContrastToggle(true);
+      } else if (["high contrast off", "कंट्रास्ट बंद"].includes(command)) {
+        handleContrastToggle(false);
+      } else if (["export", "export progress", "निर्यात"].includes(command)) {
+        handleExportProgress();
+      } else if (["clear data", "मिटाओ"].includes(command)) {
+        requestConfirmation("clear");
+      } else if (
+        ["log out", "logout", "sign out", "लॉग आउट"].includes(command)
+      ) {
+        requestConfirmation("logout");
+      } else if (["delete account", "खाता हटाओ"].includes(command)) {
+        requestConfirmation("delete");
+      } else if (["sign in", "साइन इन"].includes(command)) {
+        setLocation("/login");
+      } else if (["create account", "खाता बनाएँ"].includes(command)) {
+        setLocation("/register");
+      } else {
+        const parsed = voiceCommandProcessor.processCommand(command, {
+          currentLanguage: language,
+        });
+        const nextLanguage = parsed?.parameters?.language;
+        if (
+          parsed?.action === "set_language" &&
+          (nextLanguage === "english" || nextLanguage === "hindi")
+        ) {
+          handleLanguageChange(nextLanguage);
+        }
+      }
+    }
+  }, [
+    consumeRecognitionResult,
+    confirmPendingAction,
+    handleContrastToggle,
+    handleExportProgress,
+    handleLanguageChange,
+    handleVoiceToggle,
+    language,
+    pendingConfirmation,
+    recognitionResults,
+    setLocation,
+    speak,
+    t,
+  ]);
 
   return (
     <div className="gyansetu-container">
@@ -256,53 +356,89 @@ export default function Profile() {
 
       <main className="flex-1 px-6 py-6 space-y-6" role="main">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Profile Settings</h1>
+          <h1 className="text-2xl font-bold">{t("profile.title")}</h1>
           <button
             onClick={() =>
               speak(
-                language === "hindi"
-                  ? `प्रोफ़ाइल सेटिंग्स पेज। भाषा, आवाज़ और सुगम्यता विकल्प बदलें। अंतिम अपडेट: ${lastUpdated}.`
-                  : `Profile settings page. Adjust your preferences for language, voice features, and accessibility options. Last Updated: ${lastUpdated}.`,
+                t("profile.readSummary", {
+                  language:
+                    language === "hindi" ? t("home.hindi") : t("home.english"),
+                  date: lastUpdated,
+                }),
                 language,
               )
             }
             className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-            aria-label={
-              language === "hindi"
-                ? "प्रोफ़ाइल विवरण सुनें"
-                : "Read page description aloud"
-            }
+            aria-label={t("profile.read")}
             data-testid="button-speak-description"
           >
             <Volume2 className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
+        {pendingConfirmation ? (
+          <Card role="alert" aria-live="assertive">
+            <CardContent className="space-y-3 p-4">
+              <p>
+                {pendingConfirmation === "clear"
+                  ? t("profile.confirmClear")
+                  : pendingConfirmation === "logout"
+                    ? t("profile.confirmSignOut")
+                    : t("profile.confirmDelete")}
+              </p>
+              <p>{t("profile.confirmPrompt")}</p>
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  onClick={() => void confirmPendingAction()}
+                >
+                  {t("profile.confirmYes")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setPendingConfirmation(null)}
+                >
+                  {t("profile.confirmNo")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
         <Card>
           <CardHeader>
-            <CardTitle>Account</CardTitle>
+            <CardTitle>{t("profile.account")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {user ? (
               <>
                 <p className="break-all text-sm">{user.email}</p>
                 <div className="flex flex-wrap gap-3">
-                  <Button variant="secondary" onClick={handleLogout}>
-                    Sign out
+                  <Button
+                    variant="secondary"
+                    onClick={() => requestConfirmation("logout")}
+                  >
+                    {t("profile.signOut")}
                   </Button>
-                  <Button variant="destructive" onClick={handleDeleteAccount}>
-                    Delete account
+                  <Button
+                    variant="destructive"
+                    onClick={() => requestConfirmation("delete")}
+                  >
+                    {t("profile.deleteAccount")}
                   </Button>
                 </div>
               </>
             ) : (
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => setLocation("/login")}>Sign in</Button>
+                <Button onClick={() => setLocation("/login")}>
+                  {t("profile.signIn")}
+                </Button>
                 <Button
                   variant="secondary"
                   onClick={() => setLocation("/register")}
                 >
-                  Create account
+                  {t("profile.createAccount")}
                 </Button>
               </div>
             )}
@@ -312,12 +448,18 @@ export default function Profile() {
                 role={accountError ? "alert" : "status"}
                 aria-live={accountError ? "assertive" : "polite"}
               >
-                {accountError ?? notice}
+                {language === "hindi" && accountError
+                  ? t("profile.accountError")
+                  : accountError
+                    ? accountError
+                    : notice
+                      ? t(notice)
+                      : null}
               </p>
             )}
             {!user && (
               <p className="text-sm text-muted-foreground">
-                Guest mode is available. Sign in to sync your progress.
+                {t("profile.guestMode")}
               </p>
             )}
           </CardContent>
@@ -331,7 +473,7 @@ export default function Profile() {
                 className="mr-2 h-5 w-5 text-primary"
                 aria-hidden="true"
               />
-              Language Preferences / भाषा वरीयताएं
+              {t("profile.languageTitle")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -348,8 +490,10 @@ export default function Profile() {
               >
                 <div className="text-center">
                   <Globe className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">English</div>
-                  <div className="text-xs opacity-75">Primary Language</div>
+                  <div className="font-medium">{t("home.english")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.primaryLanguage")}
+                  </div>
                 </div>
               </Button>
 
@@ -365,8 +509,10 @@ export default function Profile() {
               >
                 <div className="text-center">
                   <Languages className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">हिंदी</div>
-                  <div className="text-xs opacity-75">मुख्य भाषा</div>
+                  <div className="font-medium">{t("home.hindi")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.primaryLanguage")}
+                  </div>
                 </div>
               </Button>
             </div>
@@ -381,7 +527,7 @@ export default function Profile() {
                 className="mr-2 h-5 w-5 text-primary"
                 aria-hidden="true"
               />
-              Accessibility Settings
+              {t("profile.accessibility")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -391,10 +537,10 @@ export default function Profile() {
                   htmlFor="voice-enabled"
                   className="text-base font-medium"
                 >
-                  Voice Features
+                  {t("profile.voiceFeatures")}
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Enable text-to-speech and voice commands
+                  {t("profile.voiceFeaturesDescription")}
                 </p>
               </div>
               <Switch
@@ -411,10 +557,10 @@ export default function Profile() {
                   htmlFor="high-contrast"
                   className="text-base font-medium"
                 >
-                  High Contrast Mode
+                  {t("profile.highContrast")}
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Increase contrast for better visibility
+                  {t("profile.highContrastDescription")}
                 </p>
               </div>
               <Switch
@@ -435,7 +581,7 @@ export default function Profile() {
                 className="mr-2 h-5 w-5 text-primary"
                 aria-hidden="true"
               />
-              Audio Settings
+              {t("profile.audio")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -443,18 +589,15 @@ export default function Profile() {
               <Button
                 variant="secondary"
                 className="h-auto p-4"
-                onClick={() =>
-                  speak(
-                    "This is a test of the text-to-speech feature at normal speed",
-                    language,
-                  )
-                }
+                onClick={() => speak(t("profile.normalTestText"), language)}
                 data-testid="button-test-speech"
               >
                 <div className="text-center">
                   <Play className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">Test Speech</div>
-                  <div className="text-xs opacity-75">Normal Speed</div>
+                  <div className="font-medium">{t("profile.normalTest")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.normalSpeed")}
+                  </div>
                 </div>
               </Button>
 
@@ -462,19 +605,16 @@ export default function Profile() {
                 variant="secondary"
                 className="h-auto p-4"
                 onClick={() => {
-                  const utterance = new SpeechSynthesisUtterance(
-                    "This is a test of the text-to-speech feature at slow speed",
-                  );
-                  utterance.lang = language === "hindi" ? "hi-IN" : "en-US";
-                  utterance.rate = 0.5;
-                  speechSynthesis.speak(utterance);
+                  speak(t("profile.slowTestText"), language, { rate: 0.7 });
                 }}
                 data-testid="button-test-slow-speech"
               >
                 <div className="text-center">
                   <Play className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">Test Slow</div>
-                  <div className="text-xs opacity-75">Slow Speed</div>
+                  <div className="font-medium">{t("profile.slowTest")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.slowSpeed")}
+                  </div>
                 </div>
               </Button>
             </div>
@@ -489,7 +629,7 @@ export default function Profile() {
                 className="mr-2 h-5 w-5 text-primary"
                 aria-hidden="true"
               />
-              Data Management
+              {t("profile.dataManagement")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -502,21 +642,25 @@ export default function Profile() {
               >
                 <div className="text-center">
                   <Download className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">Export Progress</div>
-                  <div className="text-xs opacity-75">Download your data</div>
+                  <div className="font-medium">{t("profile.export")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.downloadData")}
+                  </div>
                 </div>
               </Button>
 
               <Button
                 variant="secondary"
                 className="h-auto p-4"
-                onClick={handleClearData}
+                onClick={() => requestConfirmation("clear")}
                 data-testid="button-clear-data"
               >
                 <div className="text-center">
                   <Trash2 className="mb-2 h-5 w-5" aria-hidden="true" />
-                  <div className="font-medium">Clear Data</div>
-                  <div className="text-xs opacity-75">Reset progress</div>
+                  <div className="font-medium">{t("profile.clearData")}</div>
+                  <div className="text-xs opacity-75">
+                    {t("profile.resetProgress")}
+                  </div>
                 </div>
               </Button>
             </div>
@@ -528,22 +672,26 @@ export default function Profile() {
           <CardHeader>
             <CardTitle className="flex items-center">
               <Info className="mr-2 h-5 w-5 text-primary" aria-hidden="true" />
-              App Information
+              {t("profile.appInfo")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Version</span>
+              <span className="text-muted-foreground">
+                {t("profile.version")}
+              </span>
               <span className="font-medium">1.0.0</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
-                {language === "hindi" ? "अंतिम अपडेट" : "Last Updated"}
+                {t("profile.lastUpdated")}
               </span>
               <span className="font-medium">{lastUpdated}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Developer</span>
+              <span className="text-muted-foreground">
+                {t("profile.developer")}
+              </span>
               <span className="font-medium">GYANSETU Team</span>
             </div>
           </CardContent>

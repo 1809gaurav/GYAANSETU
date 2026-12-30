@@ -6,7 +6,7 @@ import VoiceCommands from "@/features/voice/voice-commands";
 import ProgressOverview from "@/features/progress/progress-overview";
 import BottomNavigation from "@/components/layout/bottom-navigation";
 import { Button } from "@/components/ui/button";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
 import { useProgress } from "@/hooks/use-progress";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
@@ -14,7 +14,9 @@ import { toast } from "@/hooks/use-toast";
 import type { ProgressStats } from "@shared/schema";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import {
+  getPageVoiceHelp,
   getVoiceNavigationPath,
+  isGlobalVoiceCommand,
   isStopListeningCommand,
 } from "@/lib/voice-navigation";
 import {
@@ -30,6 +32,7 @@ const COMING_SOON_EXAMS = ["UPSC", "Banking"];
 export default function Home() {
   const [, setLocation] = useLocation();
   const { language: currentLanguage, setLanguage } = useLanguage();
+  const t = useTranslation();
   const { speak, stop: stopSpeaking } = useTTS();
   const {
     isListening,
@@ -51,14 +54,15 @@ export default function Home() {
 
   const handleLanguageChange = (language: "english" | "hindi") => {
     setLanguage(language);
-    const message =
-      language === "english"
-        ? "Language changed to English"
-        : "भाषा हिंदी में बदली गई";
+    const languageLabel =
+      language === "english" ? t("home.english") : t("home.hindi");
+    const message = t("common.languageChanged", { language: languageLabel });
     speak(message, language);
     toast({
-      title: "Language Changed",
-      description: `Interface language changed to ${language === "english" ? "English" : "Hindi"}`,
+      title: message,
+      description: t("common.interfaceLanguageChanged", {
+        language: languageLabel,
+      }),
     });
   };
 
@@ -69,25 +73,17 @@ export default function Home() {
     });
 
     if (!result) {
-      speak(
-        currentLanguage === "english"
-          ? "Sorry, I did not understand that command. Say help for available commands."
-          : "क्षमा करें, मैं वह कमांड नहीं समझ पाया। मदद कहें।",
-        currentLanguage,
-      );
+      speak(t("voice.unknown"), currentLanguage);
       return;
     }
 
     switch (result.action) {
       case "start_quiz":
         setLocation("/quiz");
-        speak("Choose a subject to start your quiz.", currentLanguage);
+        speak(t("home.chooseSubject"), currentLanguage);
         break;
       case "repeat_last":
-        speak(
-          "Welcome to GyanSetu. Choose an SSC exam or start a quiz.",
-          currentLanguage,
-        );
+        speak(t("home.welcome"), currentLanguage);
         break;
       case "stop_listening":
         stopListening();
@@ -95,19 +91,13 @@ export default function Home() {
         break;
       case "start_listening":
         startListening();
-        speak("Voice commands activated. I am listening.", currentLanguage);
+        speak(t("voice.activatedMessage"), currentLanguage);
         break;
       case "show_help":
-        speak(
-          voiceCommandProcessor.getHelpText(currentLanguage),
-          currentLanguage,
-        );
+        speak(getPageVoiceHelp("/", currentLanguage), currentLanguage);
         break;
       case "download_pack":
-        speak(
-          "Pack downloads are not available in this version.",
-          currentLanguage,
-        );
+        speak(t("quiz.packDownloadUnavailable"), currentLanguage);
         break;
       case "activate_ai":
         setLocation("/gyansarthi");
@@ -132,7 +122,7 @@ export default function Home() {
         setLocation("/schedules");
         break;
       default:
-        speak("That command is not available on this screen.", currentLanguage);
+        speak(t("common.commandUnavailable"), currentLanguage);
     }
   };
 
@@ -141,6 +131,7 @@ export default function Home() {
       if (
         consumeRecognitionResult(result.id) &&
         !getVoiceNavigationPath(result.transcript) &&
+        !isGlobalVoiceCommand(result.transcript) &&
         !isStopListeningCommand(result.transcript)
       ) {
         handleVoiceCommand(result.transcript);
@@ -149,7 +140,7 @@ export default function Home() {
   }, [consumeRecognitionResult, handleVoiceCommand, recognitionResults]);
 
   const startQuiz = () => {
-    speak("Choose a subject to start your quiz.", currentLanguage);
+    speak(t("home.chooseSubject"), currentLanguage);
     setLocation("/quiz");
   };
 
@@ -165,7 +156,7 @@ export default function Home() {
       <main className="flex-1 px-6 py-6 space-y-6" role="main">
         <section className="gyansetu-card" aria-labelledby="language-heading">
           <h2 id="language-heading" className="text-lg font-semibold mb-3">
-            Select Language / भाषा चुनें
+            {t("home.languageHeading")}
           </h2>
           <div className="grid grid-cols-2 gap-3">
             <Button
@@ -179,7 +170,7 @@ export default function Home() {
               data-testid="button-select-english"
             >
               <Globe className="mr-2 h-4 w-4" aria-hidden="true" />
-              English
+              {t("home.english")}
             </Button>
             <Button
               className={`gyansetu-button ${
@@ -192,7 +183,7 @@ export default function Home() {
               data-testid="button-select-hindi"
             >
               <Languages className="mr-2 h-4 w-4" aria-hidden="true" />
-              हिंदी
+              {t("home.hindi")}
             </Button>
           </div>
         </section>
@@ -200,12 +191,7 @@ export default function Home() {
         <VoiceCommands
           isListening={isListening}
           onVoiceToggle={toggleListening}
-          onRepeat={() =>
-            speak(
-              "Welcome to GyanSetu. Choose an SSC exam or start a quiz.",
-              currentLanguage,
-            )
-          }
+          onRepeat={() => speak(t("home.welcome"), currentLanguage)}
           onHelp={() =>
             speak(
               voiceCommandProcessor.getHelpText(currentLanguage),
@@ -217,7 +203,7 @@ export default function Home() {
 
         <section className="gyansetu-card" aria-labelledby="ssc-exams-heading">
           <h2 id="ssc-exams-heading" className="text-lg font-semibold mb-3">
-            SSC Exams
+            {t("home.sscExams")}
           </h2>
           <div className="space-y-3">
             {SSC_EXAMS.map((exam) => (
@@ -231,7 +217,7 @@ export default function Home() {
                   onClick={startQuiz}
                   data-testid={`button-start-${exam.toLowerCase().replaceAll(" ", "-")}`}
                 >
-                  Choose Quiz
+                  {t("home.chooseQuiz")}
                 </Button>
               </div>
             ))}
@@ -243,7 +229,7 @@ export default function Home() {
           aria-labelledby="coming-soon-heading"
         >
           <h2 id="coming-soon-heading" className="text-lg font-semibold mb-3">
-            Other Exams
+            {t("home.otherExams")}
           </h2>
           <div className="grid grid-cols-2 gap-3">
             {COMING_SOON_EXAMS.map((exam) => (
@@ -254,7 +240,7 @@ export default function Home() {
               >
                 <h3 className="font-semibold">{exam}</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Coming soon
+                  {t("home.comingSoon")}
                 </p>
               </div>
             ))}
@@ -274,14 +260,14 @@ export default function Home() {
             data-testid="button-start-quiz"
           >
             <PlayCircle className="mr-3 h-6 w-6" aria-hidden="true" />
-            Start Quiz Session
+            {t("home.startQuiz")}
           </Button>
           <Button
             className="w-full gyansetu-button gyansetu-button-secondary"
             onClick={() => setLocation("/results")}
             data-testid="button-view-results"
           >
-            View Last Result
+            {t("home.lastResult")}
           </Button>
           <Button
             className="w-full gyansetu-button gyansetu-button-secondary"
@@ -289,7 +275,7 @@ export default function Home() {
             data-testid="button-progress-report"
           >
             <ChartNoAxesCombined className="mr-2 h-4 w-4" aria-hidden="true" />
-            Progress Report
+            {t("home.progressReport")}
           </Button>
         </section>
       </main>

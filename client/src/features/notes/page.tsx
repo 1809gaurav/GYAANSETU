@@ -1,14 +1,20 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TricolorHeader from "@/components/layout/tricolor-header";
 import BottomNavigation from "@/components/layout/bottom-navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTTS } from "@/hooks/use-tts";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
+import { useSpeechRecognition } from "@/hooks/use-speech";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Download, Play, Search, Volume2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { extractPdfText } from "@/lib/pdf-notes";
+import {
+  getVoiceNavigationPath,
+  isGlobalVoiceCommand,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
 
 const SUBJECTS = [
   { id: "quant", title: "Quantitative Aptitude" },
@@ -98,7 +104,19 @@ export default function Notes() {
   const [isOpeningPdf, setIsOpeningPdf] = useState(false);
   const pdfIndexTask = useRef<Promise<void> | null>(null);
   const { language } = useLanguage();
-  const { speak } = useTTS();
+  const t = useTranslation();
+  const { speak, stop } = useTTS();
+  const { recognitionResults, consumeRecognitionResult } =
+    useSpeechRecognition();
+  const subjectLabels = useMemo<Record<SubjectId, string>>(
+    () => ({
+      quant: t("quiz.category.quant"),
+      reasoning: t("quiz.category.reasoning"),
+      english: t("quiz.category.english"),
+      "general-awareness": t("quiz.category.generalAwareness"),
+    }),
+    [t],
+  );
 
   const indexPdfNotes = () => {
     if (!pdfIndexTask.current && PDF_NOTES.length > 0) {
@@ -130,28 +148,32 @@ export default function Notes() {
     return pdfIndexTask.current;
   };
 
-  const handleOpenNote = async (note: Note) => {
-    setSelectedNote(note);
-    setIsOpeningPdf(note.type === "pdf" && pdfText[note.id] === undefined);
-    if (note.type !== "pdf" || pdfText[note.id] !== undefined) return;
+  const handleOpenNote = useCallback(
+    async (note: Note) => {
+      stop();
+      setSelectedNote(note);
+      setIsOpeningPdf(note.type === "pdf" && pdfText[note.id] === undefined);
+      if (note.type !== "pdf" || pdfText[note.id] !== undefined) return;
 
-    try {
-      const content = await extractPdfText(note.url);
-      setPdfText((current) => ({ ...current, [note.id]: content }));
-      setPdfErrors((current) => {
-        const next = { ...current };
-        delete next[note.id];
-        return next;
-      });
-    } catch (error) {
-      setPdfErrors((current) => ({
-        ...current,
-        [note.id]: getErrorMessage(error),
-      }));
-    } finally {
-      setIsOpeningPdf(false);
-    }
-  };
+      try {
+        const content = await extractPdfText(note.url);
+        setPdfText((current) => ({ ...current, [note.id]: content }));
+        setPdfErrors((current) => {
+          const next = { ...current };
+          delete next[note.id];
+          return next;
+        });
+      } catch (error) {
+        setPdfErrors((current) => ({
+          ...current,
+          [note.id]: getErrorMessage(error),
+        }));
+      } finally {
+        setIsOpeningPdf(false);
+      }
+    },
+    [pdfText, stop],
+  );
 
   const query = searchQuery.trim().toLowerCase();
   const visibleNotes = NOTES.filter((note) => {
@@ -165,13 +187,160 @@ export default function Notes() {
     (subject) =>
       !selectedSubject || query.length > 0 || subject.id === selectedSubject,
   );
-  const selectedSubjectTitle = SUBJECTS.find(
-    (subject) => subject.id === selectedSubject,
-  )?.title;
+  const selectedSubjectTitle = selectedSubject
+    ? subjectLabels[selectedSubject]
+    : undefined;
   const selectedPdfText =
     selectedNote?.type === "pdf" ? pdfText[selectedNote.id] : undefined;
   const selectedContent =
     selectedNote?.type === "text" ? selectedNote.content : selectedPdfText;
+
+  useEffect(() => {
+    for (const result of recognitionResults) {
+      if (
+        !consumeRecognitionResult(result.id) ||
+        getVoiceNavigationPath(result.transcript) ||
+        isGlobalVoiceCommand(result.transcript) ||
+        isStopListeningCommand(result.transcript)
+      ) {
+        continue;
+      }
+
+      const command = result.transcript
+        .toLowerCase()
+        .trim()
+        .replace(/[.,!?।]/g, "")
+        .replace(/\s+/g, " ");
+      if (command === "list" || command === "सूची") {
+        speak(
+          selectedSubject
+            ? visibleNotes.map((note) => note.title).join(". ") ||
+                "No notes are available."
+            : SUBJECTS.map((subject) => subjectLabels[subject.id]).join(". "),
+          selectedSubject ? "english" : language,
+        );
+        continue;
+      }
+
+      const subjectAliases: Readonly<Record<string, SubjectId>> = {
+        quant: "quant",
+        maths: "quant",
+        math: "quant",
+        गणित: "quant",
+        reasoning: "reasoning",
+        रीज़निंग: "reasoning",
+        english: "english",
+        अंग्रेज़ी: "english",
+        "general awareness": "general-awareness",
+        gk: "general-awareness",
+        "सामान्य ज्ञान": "general-awareness",
+      };
+      const subject = subjectAliases[command];
+      if (subject) {
+        setSelectedSubject(subject);
+        setSelectedNote(null);
+        speak(subjectLabels[subject], "english");
+        continue;
+      }
+
+      const openMatch = command.match(
+        /^(?:open note|नोट)\s+(.+?)(?:\s+खोलो)?$/,
+      );
+      if (openMatch) {
+        const query = openMatch[1]?.toLowerCase();
+        const index = Number.parseInt(query ?? "", 10);
+        const note =
+          Number.isInteger(index) && index > 0
+            ? visibleNotes[index - 1]
+            : visibleNotes.find((candidate) =>
+                candidate.title.toLowerCase().includes(query ?? ""),
+              );
+        if (note) {
+          void handleOpenNote(note);
+          speak(t("notes.open", { title: note.title }), language);
+        } else speak(t("notes.notFound"), language);
+        continue;
+      }
+
+      if (command === "read" || command === "पढ़ो") {
+        if (selectedNote && selectedContent?.trim()) {
+          speak(`${selectedNote.title}. ${selectedContent}`, "english");
+        } else {
+          speak(
+            visibleNotes.map((note) => note.title).join(". ") ||
+              t("notes.noneFound"),
+            "english",
+          );
+        }
+        continue;
+      }
+
+      if (command === "next" || command === "अगला" || command === "next note") {
+        const index = visibleNotes.findIndex(
+          (note) => note.id === selectedNote?.id,
+        );
+        const nextNote = visibleNotes[index + 1];
+        if (nextNote) {
+          void handleOpenNote(nextNote);
+          speak(t("notes.open", { title: nextNote.title }), language);
+        } else speak(t("notes.notFound"), language);
+        continue;
+      }
+
+      if (
+        command === "previous" ||
+        command === "पिछला" ||
+        command === "previous note"
+      ) {
+        const index = visibleNotes.findIndex(
+          (note) => note.id === selectedNote?.id,
+        );
+        const previousNote = visibleNotes[index - 1];
+        if (previousNote) {
+          void handleOpenNote(previousNote);
+          speak(t("notes.open", { title: previousNote.title }), language);
+        } else speak(t("notes.notFound"), language);
+        continue;
+      }
+
+      if (command === "download" || command === "डाउनलोड") {
+        const downloadLink = document.querySelector<HTMLAnchorElement>(
+          '[data-testid="button-download-note"] a',
+        );
+        if (downloadLink) {
+          downloadLink.click();
+          speak(
+            t("notes.download", { title: selectedNote?.title ?? "" }),
+            language,
+          );
+        } else {
+          speak(t("notes.downloadDisabled"), language);
+        }
+        continue;
+      }
+
+      if (command === "close" || command === "बंद करें") {
+        if (selectedNote) {
+          stop();
+          setSelectedNote(null);
+        } else if (selectedSubject) setSelectedSubject(null);
+        else speak(t("common.commandUnavailable"), language);
+      }
+    }
+  }, [
+    consumeRecognitionResult,
+    handleOpenNote,
+    language,
+    recognitionResults,
+    selectedContent,
+    selectedNote,
+    selectedSubject,
+    speak,
+    stop,
+    subjectLabels,
+    t,
+    visibleNotes,
+  ]);
 
   return (
     <div className="gyansetu-container">
@@ -179,7 +348,7 @@ export default function Notes() {
 
       <main className="flex-1 px-4 py-6 space-y-6 overflow-hidden flex flex-col">
         <div className="flex items-center justify-between px-2">
-          <h1 className="text-2xl font-bold">Study Notes</h1>
+          <h1 className="text-2xl font-bold">{t("notes.title")}</h1>
           <div className="flex gap-2">
             {selectedNote ? (
               <Button
@@ -191,7 +360,9 @@ export default function Notes() {
                 <a
                   href={selectedNote.url}
                   download={selectedNote.fileName}
-                  aria-label={`Download ${selectedNote.title}`}
+                  aria-label={t("notes.download", {
+                    title: selectedNote.title,
+                  })}
                 >
                   <Download className="h-5 w-5" />
                 </a>
@@ -201,7 +372,7 @@ export default function Notes() {
                 size="icon"
                 variant="outline"
                 disabled
-                aria-label="Open a note to download it"
+                aria-label={t("notes.downloadDisabled")}
                 data-testid="button-download-note"
               >
                 <Download className="h-5 w-5" />
@@ -210,13 +381,8 @@ export default function Notes() {
             <Button
               size="icon"
               variant="ghost"
-              onClick={() =>
-                speak(
-                  "Study Notes page. Browse notes by subject, search, or open a note.",
-                  language,
-                )
-              }
-              aria-label="Read study notes description aloud"
+              onClick={() => speak(t("notes.description"), language)}
+              aria-label={t("notes.readDescription")}
               data-testid="button-speak-notes-desc"
             >
               <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -227,7 +393,7 @@ export default function Notes() {
         <div className="relative px-2">
           <Search className="absolute left-5 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search notes..."
+            placeholder={t("notes.search")}
             className="pl-10"
             value={searchQuery}
             onChange={(e) => {
@@ -245,10 +411,13 @@ export default function Notes() {
               <div className="space-y-3">
                 <Button
                   variant="ghost"
-                  onClick={() => setSelectedNote(null)}
+                  onClick={() => {
+                    stop();
+                    setSelectedNote(null);
+                  }}
                   data-testid="button-back-to-topics"
                 >
-                  Back to topics
+                  {t("notes.backTopics")}
                 </Button>
                 <Card>
                   <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between gap-2">
@@ -263,10 +432,12 @@ export default function Notes() {
                         onClick={() =>
                           speak(
                             `${selectedNote.title}. ${selectedContent}`,
-                            language,
+                            "english",
                           )
                         }
-                        aria-label={`Read ${selectedNote.title} aloud`}
+                        aria-label={t("notes.read", {
+                          title: selectedNote.title,
+                        })}
                         data-testid="button-read-open-note"
                       >
                         <Play className="h-3 w-3" aria-hidden="true" />
@@ -275,17 +446,22 @@ export default function Notes() {
                   </CardHeader>
                   <CardContent className="p-4 pt-0">
                     {isOpeningPdf ? (
-                      <p role="status">Opening PDF note...</p>
+                      <p role="status">{t("notes.pdfOpening")}</p>
                     ) : pdfErrors[selectedNote.id] ? (
                       <p role="alert">
-                        Could not read {selectedNote.fileName}:{" "}
-                        {pdfErrors[selectedNote.id]}
+                        {language === "hindi"
+                          ? t("notes.pdfReadErrorHindi", {
+                              file: selectedNote.fileName,
+                            })
+                          : t("notes.pdfReadError", {
+                              file: selectedNote.fileName,
+                              error: pdfErrors[selectedNote.id],
+                            })}
                       </p>
                     ) : selectedNote.type === "pdf" &&
                       selectedContent?.trim() === "" ? (
                       <p role="status">
-                        {selectedNote.fileName} has no selectable text. You can
-                        still download the original PDF.
+                        {t("notes.pdfNoText", { file: selectedNote.fileName })}
                       </p>
                     ) : (
                       <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
@@ -301,24 +477,32 @@ export default function Notes() {
                   <Button
                     variant="ghost"
                     onClick={() => {
+                      stop();
                       setSelectedSubject(null);
                       setSearchQuery("");
                     }}
                     data-testid="button-back-to-subjects"
                   >
-                    Back to subjects
+                    {t("notes.backSubjects")}
                   </Button>
                 )}
                 {query ? (
                   <>
                     {isIndexingPdfs && (
-                      <p role="status">Searching PDF notes...</p>
+                      <p role="status">{t("notes.searching")}</p>
                     )}
                     {Object.entries(pdfErrors).map(([id, error]) => {
                       const note = PDF_NOTES.find((item) => item.id === id);
                       return note ? (
                         <p role="alert" key={id}>
-                          Could not search {note.fileName}: {error}
+                          {language === "hindi"
+                            ? t("notes.pdfSearchErrorHindi", {
+                                file: note.fileName,
+                              })
+                            : t("notes.pdfSearchError", {
+                                file: note.fileName,
+                                error,
+                              })}
                         </p>
                       ) : null;
                     })}
@@ -335,7 +519,7 @@ export default function Notes() {
                             className="h-auto p-0"
                             onClick={() => void handleOpenNote(note)}
                           >
-                            Open {note.title}
+                            {t("notes.open", { title: note.title })}
                           </Button>
                         </CardContent>
                       </Card>
@@ -359,14 +543,14 @@ export default function Notes() {
                             className="h-auto p-0"
                             onClick={() => void handleOpenNote(note)}
                           >
-                            Open {note.title}
+                            {t("notes.open", { title: note.title })}
                           </Button>
                         </CardContent>
                       </Card>
                     ))}
                     {visibleNotes.length === 0 && (
                       <div className="text-center py-10 text-muted-foreground">
-                        Coming soon
+                        {t("notes.comingSoon")}
                       </div>
                     )}
                   </div>
@@ -380,7 +564,7 @@ export default function Notes() {
                         <Card key={subject.id} className="hover-elevate">
                           <CardHeader className="p-4 pb-2">
                             <CardTitle className="text-md font-semibold">
-                              {subject.title}
+                              {subjectLabels[subject.id]}
                             </CardTitle>
                           </CardHeader>
                           <CardContent className="p-4 pt-0">
@@ -390,11 +574,16 @@ export default function Notes() {
                                 className="h-auto p-0"
                                 onClick={() => setSelectedSubject(subject.id)}
                               >
-                                {count} {count === 1 ? "topic" : "topics"}
+                                {t(
+                                  count === 1
+                                    ? "notes.topicSingular"
+                                    : "notes.topic",
+                                  { count },
+                                )}
                               </Button>
                             ) : (
                               <p className="text-sm text-muted-foreground">
-                                Coming soon
+                                {t("notes.comingSoon")}
                               </p>
                             )}
                           </CardContent>
@@ -410,7 +599,7 @@ export default function Notes() {
               !isIndexingPdfs &&
               visibleNotes.length === 0 && (
                 <div className="text-center py-10 text-muted-foreground">
-                  No notes found matching your search.
+                  {t("notes.noneFound")}
                 </div>
               )}
           </div>

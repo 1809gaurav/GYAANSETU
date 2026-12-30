@@ -11,6 +11,7 @@ import {
   Video,
 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
+import { translate } from "@/lib/translations";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,53 +36,59 @@ export default function BottomNavigation({
 }: BottomNavigationProps) {
   const [, setLocation] = useLocation();
   const { language } = useLanguage();
+  const t = (key: Parameters<typeof translate>[0]) => translate(key, language);
 
   const navigationItems = [
     {
       key: "home",
       path: "/",
       icon: House,
-      label: "Home",
-      ariaLabel: "Home page",
+      label: t("nav.home"),
+      ariaLabel: t("voice.homeName"),
     },
     {
       key: "quiz",
       path: "/quiz",
       icon: CircleHelp,
-      label: "Quiz",
-      ariaLabel: "Quiz sections",
+      label: t("nav.quiz"),
+      ariaLabel: t("voice.quizName"),
     },
     {
       key: "lessons",
       path: "/lessons",
       icon: Video,
-      label: "Videos",
-      ariaLabel: "Video lessons",
+      label: t("nav.videos"),
+      ariaLabel: t("voice.videosName"),
     },
     {
       key: "gyansarthi",
       path: "/gyansarthi",
       icon: Bot,
-      label: language === "hindi" ? "ज्ञान सारथी" : "GyanSarthi",
-      ariaLabel: language === "hindi" ? "ज्ञान सारथी" : "GyanSarthi chat",
+      label: t("nav.gyansarthi"),
+      ariaLabel: t("nav.gyansarthi"),
     },
   ];
 
   const moreItems = [
-    { key: "notes", path: "/notes", icon: FileText, label: "Notes" },
+    { key: "notes", path: "/notes", icon: FileText, label: t("nav.notes") },
     {
       key: "schedules",
       path: "/schedules",
       icon: CalendarDays,
-      label: "Exam Guide",
+      label: t("nav.guide"),
     },
     {
       key: "analytics",
       path: "/analytics",
       icon: ChartColumn,
-      label: "Stats",
+      label: t("nav.stats"),
     },
-    { key: "profile", path: "/profile", icon: UserRound, label: "Profile" },
+    {
+      key: "profile",
+      path: "/profile",
+      icon: UserRound,
+      label: t("nav.profile"),
+    },
   ];
 
   const isMoreCurrent = moreItems.some((item) => item.key === currentPage);
@@ -92,7 +99,8 @@ export default function BottomNavigation({
     // Announce navigation for screen readers
     const announcement = document.getElementById("current-announcement");
     if (announcement) {
-      announcement.textContent = `Navigated to ${label}`;
+      announcement.textContent =
+        language === "hindi" ? `${label} पर गए` : `Navigated to ${label}`;
     }
   };
 
@@ -100,7 +108,7 @@ export default function BottomNavigation({
     <nav
       className="bg-card border-t border-border px-2 py-3 sm:px-6"
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={t("nav.main")}
       data-testid="bottom-navigation"
     >
       <div className="flex items-center gap-1">
@@ -132,19 +140,19 @@ export default function BottomNavigation({
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
-              aria-label="More navigation options"
+              aria-label={t("nav.more")}
               aria-current={isMoreCurrent ? "page" : undefined}
               data-testid="nav-more"
             >
               <MoreHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap text-[11px] font-medium sm:text-xs">
-                More
+                {t("nav.moreLabel")}
               </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            aria-label="More navigation options"
+            aria-label={t("nav.more")}
             data-testid="nav-more-menu"
           >
             {moreItems.map((item) => (

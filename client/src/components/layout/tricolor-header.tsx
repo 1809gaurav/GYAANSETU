@@ -1,9 +1,14 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import logoPng from "@/assets/logo.png";
 import { Contrast, Settings } from "lucide-react";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
 
 export default function TricolorHeader() {
+  const [, setLocation] = useLocation();
+  const { language } = useLanguage();
+  const t = useTranslation();
   const [highContrast, setHighContrast] = useState(false);
 
   const toggleContrast = () => {
@@ -22,7 +27,9 @@ export default function TricolorHeader() {
       {/* Tricolor ribbon */}
       <div
         className="tricolor-ribbon"
-        aria-label="Indian tricolor ribbon"
+        aria-label={
+          language === "hindi" ? "भारतीय तिरंगा" : "Indian tricolor ribbon"
+        }
         role="img"
       ></div>
 
@@ -31,20 +38,18 @@ export default function TricolorHeader() {
           {/* GYANSETU emblem */}
           <div
             className="w-12 h-12 flex items-center justify-center overflow-hidden rounded-full"
-            aria-label="GYANSETU emblem"
+            aria-label={t("header.logo")}
           >
             <img
               src={logoPng}
-              alt="GYANSETU Logo"
+              alt={t("header.logo")}
               className="w-full h-full object-cover"
             />
           </div>
 
           <div>
             <h1 className="text-xl font-bold text-foreground">GYANSETU</h1>
-            <p className="text-sm text-muted-foreground">
-              Official Accessible Exam Prep
-            </p>
+            <p className="text-sm text-muted-foreground">{t("app.tagline")}</p>
           </div>
         </div>
 
@@ -55,7 +60,7 @@ export default function TricolorHeader() {
             size="sm"
             className="touch-target"
             onClick={toggleContrast}
-            aria-label="Toggle high contrast mode"
+            aria-label={t("header.contrast")}
             data-testid="button-toggle-contrast"
           >
             <Contrast className="h-5 w-5" aria-hidden="true" />
@@ -65,7 +70,8 @@ export default function TricolorHeader() {
             variant="secondary"
             size="sm"
             className="touch-target"
-            aria-label="Settings"
+            onClick={() => setLocation("/profile")}
+            aria-label={t("header.settings")}
             data-testid="button-settings"
           >
             <Settings className="h-5 w-5" aria-hidden="true" />

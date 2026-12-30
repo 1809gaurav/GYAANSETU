@@ -5,19 +5,20 @@ import {
   getStudyActivityLevel,
 } from "@/lib/study-stats";
 import type { StudyCalendarDay, StudyCalendarWeek } from "@/lib/study-stats";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
 
 interface StudyActivityCalendarProps {
   weeks: StudyCalendarWeek[];
 }
 
 const WEEKDAYS = [
-  { short: "Sun", full: "Sunday" },
-  { short: "Mon", full: "Monday" },
-  { short: "Tue", full: "Tuesday" },
-  { short: "Wed", full: "Wednesday" },
-  { short: "Thu", full: "Thursday" },
-  { short: "Fri", full: "Friday" },
-  { short: "Sat", full: "Saturday" },
+  { id: "sun", full: "stats.weekday.sun", short: "stats.weekdayShort.sun" },
+  { id: "mon", full: "stats.weekday.mon", short: "stats.weekdayShort.mon" },
+  { id: "tue", full: "stats.weekday.tue", short: "stats.weekdayShort.tue" },
+  { id: "wed", full: "stats.weekday.wed", short: "stats.weekdayShort.wed" },
+  { id: "thu", full: "stats.weekday.thu", short: "stats.weekdayShort.thu" },
+  { id: "fri", full: "stats.weekday.fri", short: "stats.weekdayShort.fri" },
+  { id: "sat", full: "stats.weekday.sat", short: "stats.weekdayShort.sat" },
 ] as const;
 
 const ACTIVITY_COLORS = [
@@ -31,6 +32,8 @@ const ACTIVITY_COLORS = [
 export default function StudyActivityCalendar({
   weeks,
 }: StudyActivityCalendarProps) {
+  const { language } = useLanguage();
+  const t = useTranslation();
   const days = useMemo(
     () => weeks.flat().filter((day): day is StudyCalendarDay => day !== null),
     [weeks],
@@ -95,9 +98,10 @@ export default function StudyActivityCalendar({
   return (
     <div className="space-y-3">
       <p id="study-calendar-summary" className="text-sm text-muted-foreground">
-        Study activity summary: {recentActiveDays} active days and{" "}
-        {formatStudyDuration(recentStudyTime)} over the displayed year. Activity
-        is saved on this device only.
+        {t("stats.calendarSummary", {
+          days: recentActiveDays,
+          duration: formatStudyDuration(recentStudyTime, language),
+        })}
       </p>
       <div
         className="overflow-x-auto pb-2"
@@ -106,7 +110,7 @@ export default function StudyActivityCalendar({
         <div
           className="space-y-1"
           role="grid"
-          aria-label="Study activity calendar"
+          aria-label={t("stats.calendar")}
           aria-describedby="study-calendar-summary"
           data-testid="study-calendar"
         >
@@ -123,9 +127,9 @@ export default function StudyActivityCalendar({
               <span
                 className="text-xs text-muted-foreground"
                 role="rowheader"
-                aria-label={weekday.full}
+                aria-label={t(weekday.full)}
               >
-                {weekday.short}
+                {t(weekday.short)}
               </span>
               {weeks.map((week, weekIndex) => {
                 const day = week[weekdayIndex];
@@ -140,8 +144,14 @@ export default function StudyActivityCalendar({
                   );
                 }
 
-                const durationLabel = formatStudyDuration(day.milliseconds);
-                const label = `${formatStudyDate(day.date)}: ${durationLabel} studied`;
+                const durationLabel = formatStudyDuration(
+                  day.milliseconds,
+                  language,
+                );
+                const label = t("stats.dayLabel", {
+                  date: formatStudyDate(day.date, language),
+                  duration: durationLabel,
+                });
                 const colorClass =
                   ACTIVITY_COLORS[getStudyActivityLevel(day.milliseconds)];
 
@@ -179,16 +189,18 @@ export default function StudyActivityCalendar({
           aria-live="polite"
           data-testid="study-day-summary"
         >
-          Selected date: {formatStudyDate(selectedDay.date)} —{" "}
-          {formatStudyDuration(selectedDay.milliseconds)} studied
+          {t("stats.selectedDate", {
+            date: formatStudyDate(selectedDay.date, language),
+            duration: formatStudyDuration(selectedDay.milliseconds, language),
+          })}
         </p>
       ) : null}
       <div
         className="flex items-center justify-end gap-2 text-xs text-muted-foreground"
         role="group"
-        aria-label="Study activity intensity legend, less to more"
+        aria-label={t("stats.legend")}
       >
-        <span>Less</span>
+        <span>{t("stats.less")}</span>
         {ACTIVITY_COLORS.map((colorClass, index) => (
           <span
             key={colorClass}
@@ -197,7 +209,7 @@ export default function StudyActivityCalendar({
             data-activity-level={index}
           />
         ))}
-        <span>More</span>
+        <span>{t("stats.more")}</span>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { notifyReadAloudState } from "@/lib/study-stats";
 import { ReadAloudQueue } from "@/lib/read-aloud";
+import { translate } from "@/lib/translations";
 import {
   SPEECH_ENDED_EVENT,
   SPEECH_STARTED_EVENT,
@@ -19,12 +20,16 @@ import {
 export type SpeakFn = (
   text: string,
   language?: "english" | "hindi",
-  options?: { onStart?: () => void },
+  options?: { onStart?: () => void; rate?: number },
 ) => void;
 
 type TextToSpeechContextValue = {
   speak: SpeakFn;
   stop: () => void;
+  pause: () => void;
+  resume: () => void;
+  repeatLast: () => void;
+  setRate: (rate: number) => void;
   isSpeaking: boolean;
   isSupported: boolean;
 };
@@ -42,11 +47,26 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
   const languageRef = useRef<"english" | "hindi">("english");
   const onStartRef = useRef<(() => void) | null>(null);
   const startSentenceRef = useRef<(sentence: string) => void>(() => {});
+  const lastSpeechRef = useRef<{
+    text: string;
+    language: "english" | "hindi";
+  } | null>(null);
+  const speechRateRef = useRef(1);
+  const activeSpeechRateRef = useRef(1);
+  const manuallyPausedRef = useRef(false);
 
   const startSentence = useCallback((sentence: string) => {
     const utterance = new SpeechSynthesisUtterance(sentence);
     utterance.lang = languageRef.current === "hindi" ? "hi-IN" : "en-US";
-    utterance.rate = 1.0;
+    const preferredVoice = speechSynthesis
+      .getVoices()
+      .find((voice) =>
+        languageRef.current === "hindi"
+          ? voice.lang.toLowerCase().startsWith("hi")
+          : voice.lang.toLowerCase().startsWith("en"),
+      );
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.rate = activeSpeechRateRef.current;
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
@@ -90,6 +110,7 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
   startSentenceRef.current = startSentence;
 
   const stop = useCallback(() => {
+    manuallyPausedRef.current = false;
     queueRef.current.cancel();
     onStartRef.current = null;
     if (isSupported) speechSynthesis.cancel();
@@ -99,11 +120,43 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
   }, [isSupported]);
 
+  const pause = useCallback(() => {
+    if (!queueRef.current.interrupt()) return;
+    manuallyPausedRef.current = true;
+    if (isSupported) speechSynthesis.cancel();
+    currentUtteranceRef.current = null;
+    setIsSpeaking(false);
+    notifyReadAloudState(false);
+    window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
+  }, [isSupported]);
+
+  const resume = useCallback(() => {
+    manuallyPausedRef.current = false;
+    const sentence = queueRef.current.resume();
+    if (!sentence) return;
+    window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
+    startSentenceRef.current(sentence);
+  }, []);
+
+  const setRate = useCallback((rate: number) => {
+    speechRateRef.current = Math.min(1.5, Math.max(0.7, rate));
+    activeSpeechRateRef.current = speechRateRef.current;
+    if (currentUtteranceRef.current) {
+      currentUtteranceRef.current.rate = speechRateRef.current;
+    }
+  }, []);
+
+  const repeatLast = useCallback(() => {
+    const lastSpeech = lastSpeechRef.current;
+    if (lastSpeech) speakRef.current(lastSpeech.text, lastSpeech.language);
+  }, []);
+  const speakRef = useRef<SpeakFn>(() => {});
+
   const speak = useCallback(
     (
       text: string,
       language: "english" | "hindi" = "english",
-      options?: { onStart?: () => void },
+      options?: { onStart?: () => void; rate?: number },
     ) => {
       if (!isSupported) {
         console.warn("Speech synthesis not supported in this browser");
@@ -121,7 +174,13 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
       );
       if (!firstSentence) return;
 
+      manuallyPausedRef.current = false;
       languageRef.current = language;
+      activeSpeechRateRef.current =
+        options?.rate === undefined
+          ? speechRateRef.current
+          : Math.min(1.5, Math.max(0.7, options.rate));
+      lastSpeechRef.current = { text, language };
       onStartRef.current = options?.onStart ?? null;
       window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
       startSentenceRef.current(firstSentence);
@@ -129,13 +188,24 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
       const announcementElement = document.getElementById(
         "current-announcement",
       );
-      if (announcementElement) announcementElement.textContent = text;
+      if (announcementElement) {
+        const voices = speechSynthesis.getVoices();
+        const missingHindiVoice =
+          language === "hindi" &&
+          voices.length > 0 &&
+          !voices.some((voice) => voice.lang.toLowerCase().startsWith("hi"));
+        announcementElement.textContent = missingHindiVoice
+          ? `${translate("voice.hindiUnavailable", "hindi")} ${text}`
+          : text;
+      }
     },
     [isSupported],
   );
+  speakRef.current = speak;
 
   useEffect(() => {
     const interruptForListening = () => {
+      if (manuallyPausedRef.current) return;
       if (!queueRef.current.interrupt()) return;
       if (isSupported) speechSynthesis.cancel();
       currentUtteranceRef.current = null;
@@ -145,6 +215,7 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
     };
 
     const resumeAfterListening = () => {
+      if (manuallyPausedRef.current) return;
       const sentence = queueRef.current.resume();
       if (!sentence) return;
       window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
@@ -178,7 +249,16 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
 
   return (
     <TextToSpeechContext.Provider
-      value={{ speak, stop, isSpeaking, isSupported }}
+      value={{
+        speak,
+        stop,
+        pause,
+        resume,
+        repeatLast,
+        setRate,
+        isSpeaking,
+        isSupported,
+      }}
     >
       {children}
     </TextToSpeechContext.Provider>

@@ -4,28 +4,32 @@ import TricolorHeader from "@/components/layout/tricolor-header";
 import BottomNavigation from "@/components/layout/bottom-navigation";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/hooks/use-language";
+import { useTranslation } from "@/hooks/use-language";
 import { useTTS } from "@/hooks/use-tts";
+import type { TranslationKey } from "@/lib/translations";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { QUESTION_SUBJECTS, type QuizCategory } from "@/lib/question-bank";
 import { getQuizCategoryVoiceCommand } from "@/lib/quiz-voice-commands";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import {
+  isGlobalVoiceCommand,
   getVoiceNavigationPath,
   isStopListeningCommand,
 } from "@/lib/voice-navigation";
 import { Volume2 } from "lucide-react";
 
-const CATEGORY_LABELS: Record<QuizCategory, string> = {
-  quant: "Quant",
-  reasoning: "Reasoning",
-  english: "English",
-  "general-awareness": "General Awareness",
-  mix: "Mix",
+const CATEGORY_LABEL_KEYS: Record<QuizCategory, TranslationKey> = {
+  quant: "quiz.category.quant",
+  reasoning: "quiz.category.reasoning",
+  english: "quiz.category.english",
+  "general-awareness": "quiz.category.generalAwareness",
+  mix: "quiz.category.mix",
 };
 
 export default function QuizSelectionPage() {
   const [, setLocation] = useLocation();
   const { language, setLanguage } = useLanguage();
+  const t = useTranslation();
   const { speak } = useTTS();
   const { recognitionResults, consumeRecognitionResult } =
     useSpeechRecognition();
@@ -34,12 +38,15 @@ export default function QuizSelectionPage() {
   const startQuiz = useCallback(
     (category: QuizCategory) => {
       speak(
-        `Starting ${CATEGORY_LABELS[category]} quiz. 25 questions.`,
+        t("quiz.starting", {
+          subject: t(CATEGORY_LABEL_KEYS[category]),
+          count: 25,
+        }),
         language,
       );
       setLocation(`/quiz/${category}`);
     },
-    [language, setLocation, speak],
+    [language, setLocation, speak, t],
   );
 
   useEffect(() => {
@@ -47,6 +54,7 @@ export default function QuizSelectionPage() {
       if (
         !consumeRecognitionResult(result.id) ||
         getVoiceNavigationPath(result.transcript) ||
+        isGlobalVoiceCommand(result.transcript) ||
         isStopListeningCommand(result.transcript)
       ) {
         continue;
@@ -66,9 +74,12 @@ export default function QuizSelectionPage() {
         if (nextLanguage === "english" || nextLanguage === "hindi") {
           setLanguage(nextLanguage);
           speak(
-            nextLanguage === "english"
-              ? "Language changed to English"
-              : "भाषा हिंदी में बदली गई",
+            t("common.languageChanged", {
+              language:
+                nextLanguage === "english"
+                  ? t("home.english")
+                  : t("home.hindi"),
+            }),
             nextLanguage,
           );
         }
@@ -81,6 +92,7 @@ export default function QuizSelectionPage() {
     setLanguage,
     speak,
     startQuiz,
+    t,
   ]);
 
   return (
@@ -89,21 +101,16 @@ export default function QuizSelectionPage() {
       <main className="flex-1 px-6 py-6 space-y-6" role="main">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Choose a Quiz</h1>
+            <h1 className="text-2xl font-bold">{t("quiz.chooseTitle")}</h1>
             <p className="text-muted-foreground">
-              Choose a subject or Mix. Each attempt has 25 questions.
+              {t("quiz.chooseDescription")}
             </p>
           </div>
           <Button
             size="icon"
             variant="ghost"
-            onClick={() =>
-              speak(
-                "Choose a quiz subject. Each attempt contains 25 questions.",
-                language,
-              )
-            }
-            aria-label="Read quiz choices aloud"
+            onClick={() => speak(t("quiz.chooseDescription"), language)}
+            aria-label={t("quiz.readChoices")}
             data-testid="button-read-quiz-choices"
           >
             <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -117,13 +124,18 @@ export default function QuizSelectionPage() {
               type="button"
               className="touch-target flex h-full min-h-32 w-full min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-primary p-4 text-center text-[#1F2937] transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={() => startQuiz(category)}
-              aria-label={`Start ${CATEGORY_LABELS[category]} quiz, 25 questions`}
+              aria-label={t("quiz.starting", {
+                subject: t(CATEGORY_LABEL_KEYS[category]),
+                count: 25,
+              })}
               data-testid={`button-start-${category}-quiz`}
             >
               <span className="max-w-full break-words whitespace-normal text-lg font-semibold leading-tight">
-                {CATEGORY_LABELS[category]}
+                {t(CATEGORY_LABEL_KEYS[category])}
               </span>
-              <span className="text-sm font-medium">25 questions</span>
+              <span className="text-sm font-medium">
+                {t("quiz.questions", { count: 25 })}
+              </span>
             </button>
           ))}
         </div>

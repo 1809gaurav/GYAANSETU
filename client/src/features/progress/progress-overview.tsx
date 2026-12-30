@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import type { ProgressStats } from "@shared/schema";
 import type { SpeakFn } from "@/hooks/use-tts";
 import { Volume2 } from "lucide-react";
+import { translate } from "@/lib/translations";
 
 interface ProgressOverviewProps {
   stats: ProgressStats;
@@ -15,38 +16,27 @@ export default function ProgressOverview({
   onSpeak,
 }: ProgressOverviewProps) {
   const handleSpeakProgress = () => {
-    const message =
-      currentLanguage === "english"
-        ? `Your progress: ${stats.attempted} questions attempted out of ${stats.totalQuestions} total. ${stats.correct} correct answers with ${Math.round(stats.accuracy)} percent accuracy.`
-        : `आपकी प्रगति: कुल ${stats.totalQuestions} में से ${stats.attempted} प्रश्न किए गए। ${stats.correct} सही उत्तर के साथ ${Math.round(stats.accuracy)} प्रतिशत सटीकता।`;
+    const message = translate("home.progressSummary", currentLanguage, {
+      attempted: stats.attempted,
+      total: stats.totalQuestions,
+      correct: stats.correct,
+      accuracy: Math.round(stats.accuracy),
+    });
 
     onSpeak(message, currentLanguage);
-  };
-
-  const getText = (key: string) => {
-    const translations = {
-      title: currentLanguage === "english" ? "Your Progress" : "आपकी प्रगति",
-      attempted:
-        currentLanguage === "english"
-          ? "Total Questions Attempted"
-          : "कुल प्रश्न किए गए",
-      correct: currentLanguage === "english" ? "Correct Answers" : "सही उत्तर",
-      accuracy: currentLanguage === "english" ? "Accuracy Rate" : "सटीकता दर",
-    };
-    return translations[key as keyof typeof translations] || key;
   };
 
   return (
     <section className="gyansetu-card" aria-labelledby="progress-heading">
       <div className="flex items-center justify-between mb-3">
         <h2 id="progress-heading" className="text-lg font-semibold">
-          {getText("title")}
+          {translate("home.progressTitle", currentLanguage)}
         </h2>
         <Button
           size="sm"
           variant="secondary"
           onClick={handleSpeakProgress}
-          aria-label="Read progress statistics aloud"
+          aria-label={translate("home.progressRead", currentLanguage)}
           data-testid="button-speak-progress"
         >
           <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -55,7 +45,10 @@ export default function ProgressOverview({
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">{getText("attempted")}</span>
+          <span className="text-sm font-medium">
+            {" "}
+            {translate("home.progressAttempted", currentLanguage)}
+          </span>
           <span
             className="text-lg font-bold text-primary"
             data-testid="progress-attempted"
@@ -65,7 +58,10 @@ export default function ProgressOverview({
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">{getText("correct")}</span>
+          <span className="text-sm font-medium">
+            {" "}
+            {translate("home.progressCorrect", currentLanguage)}
+          </span>
           <span
             className="text-lg font-bold text-accent"
             data-testid="progress-correct"
@@ -81,7 +77,7 @@ export default function ProgressOverview({
             aria-valuenow={Math.round(stats.accuracy)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${getText("accuracy")} ${Math.round(stats.accuracy)}%`}
+            aria-label={`${translate("home.progressAccuracy", currentLanguage)} ${Math.round(stats.accuracy)}%`}
           >
             <div
               className="bg-gradient-to-r from-primary to-accent h-3 rounded-full transition-all duration-500"
@@ -93,7 +89,8 @@ export default function ProgressOverview({
             className="text-sm text-muted-foreground text-center mt-2"
             data-testid="progress-accuracy-text"
           >
-            {Math.round(stats.accuracy)}% {getText("accuracy")}
+            {Math.round(stats.accuracy)}%{" "}
+            {translate("home.progressAccuracy", currentLanguage)}
           </p>
         </div>
       </div>

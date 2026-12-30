@@ -1,7 +1,16 @@
 export type GyanSarthiVoiceCommand =
-  "send" | "stop" | "replay" | "clear" | "home";
+  "ask" | "send" | "stop" | "replay" | "clear" | "home";
 
+const ENGLISH_COMMANDS: Readonly<Record<string, GyanSarthiVoiceCommand>> = {
+  ask: "ask",
+  send: "send",
+  stop: "stop",
+  replay: "replay",
+  clear: "clear",
+  home: "home",
+};
 const HINDI_COMMANDS: Readonly<Record<string, GyanSarthiVoiceCommand>> = {
+  पूछो: "ask",
   भेजो: "send",
   रुको: "stop",
   "दोबारा सुनाओ": "replay",
@@ -13,11 +22,12 @@ export function getGyanSarthiVoiceCommand(
   transcript: string,
   language: "english" | "hindi",
 ): GyanSarthiVoiceCommand | null {
-  if (language !== "hindi") return null;
   const phrase = transcript
     .trim()
     .toLowerCase()
     .replace(/[।.!?]+$/g, "")
     .trim();
-  return HINDI_COMMANDS[phrase] ?? null;
+  return language === "hindi"
+    ? (HINDI_COMMANDS[phrase] ?? ENGLISH_COMMANDS[phrase] ?? null)
+    : (ENGLISH_COMMANDS[phrase] ?? null);
 }

@@ -458,6 +458,8 @@ test("client maps authentication and quota/server errors to accessible messages"
 
 test("GyanSarthi Hindi controls match only whole commands", () => {
   assert.equal(getGyanSarthiVoiceCommand("भेजो", "hindi"), "send");
+  assert.equal(getGyanSarthiVoiceCommand("पूछो", "hindi"), "ask");
+  assert.equal(getGyanSarthiVoiceCommand("send", "english"), "send");
   assert.equal(getGyanSarthiVoiceCommand("रुको।", "hindi"), "stop");
   assert.equal(getGyanSarthiVoiceCommand("दोबारा सुनाओ", "hindi"), "replay");
   assert.equal(getGyanSarthiVoiceCommand("मिटाओ", "hindi"), "clear");
@@ -469,7 +471,7 @@ test("GyanSarthi Hindi controls match only whole commands", () => {
 test("GyanSarthi status messages follow the selected language", () => {
   assert.equal(
     getGyanSarthiSignInMessage("hindi"),
-    "GyanSarthi का उपयोग करने के लिए कृपया साइन इन करें।",
+    "ज्ञान सारथी का उपयोग करने के लिए कृपया साइन इन करें।",
   );
   assert.equal(
     getGyanSarthiRetryMessage("hindi"),

@@ -2,9 +2,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useState,
   type ReactNode,
 } from "react";
+import { translate, type TranslationKey } from "@/lib/translations";
 
 export type AppLanguage = "english" | "hindi";
 
@@ -28,10 +30,24 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setCurrentLanguage(nextLanguage);
   }, []);
 
+  useLayoutEffect(() => {
+    document.documentElement.lang = language === "hindi" ? "hi" : "en";
+    document.title = translate("app.title", language);
+  }, [language]);
+
   return (
     <LanguageContext.Provider value={{ language, setLanguage }}>
       {children}
     </LanguageContext.Provider>
+  );
+}
+
+export function useTranslation() {
+  const { language } = useLanguage();
+  return useCallback(
+    (key: TranslationKey, params?: Readonly<Record<string, string | number>>) =>
+      translate(key, language, params),
+    [language],
   );
 }
 

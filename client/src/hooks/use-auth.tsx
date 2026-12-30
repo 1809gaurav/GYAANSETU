@@ -71,10 +71,14 @@ const errorResponseSchema = z.object({
 type AuthUser = z.infer<typeof userSchema>;
 type AuthResponse = z.infer<typeof authResponseSchema>;
 type ServerAttempt = z.infer<typeof serverAttemptSchema>;
+type AuthNotice =
+  | "auth.deviceProgressSyncFailed"
+  | "auth.accountProgressSyncFailed"
+  | "auth.studyActivitySyncFailed";
 type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
-  notice: string | null;
+  notice: AuthNotice | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -160,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     accessToken: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AuthNotice | null>(null);
   const accessTokenRef = useRef<string | null>(null);
   const refreshPromiseRef = useRef<Promise<AuthResponse | null> | null>(null);
 
@@ -378,9 +382,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await syncDeviceProgress(authenticated.accessToken);
       } catch (error) {
         console.error("Could not import device progress:", error);
-        setNotice(
-          "You are signed in, but device progress could not be synchronized.",
-        );
+        setNotice("auth.deviceProgressSyncFailed");
       }
     },
     [session, setSession, syncDeviceProgress],
@@ -443,9 +445,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           console.error("Could not synchronize account progress:", error);
           if (active) {
-            setNotice(
-              "Your account is signed in, but device progress could not be synchronized.",
-            );
+            setNotice("auth.accountProgressSyncFailed");
           }
         }
       } catch (error) {
@@ -476,7 +476,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ activity }),
         }).catch((error: unknown) => {
           console.error("Could not sync study activity:", error);
-          setNotice("Study activity could not be synchronized.");
+          setNotice("auth.studyActivitySyncFailed");
         });
       }, 1000);
     };

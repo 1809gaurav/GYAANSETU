@@ -1,3 +1,5 @@
+import type { AppLanguage } from "@/hooks/use-language";
+
 export const STUDY_ACTIVITY_STORAGE_KEY = "gyansetu-v1-study-activity";
 export const STUDY_ACTIVITY_UPDATED_EVENT =
   "gyansetu-v1-study-activity-updated";
@@ -368,16 +370,25 @@ export function getStudyActivityLevel(milliseconds: number): 0 | 1 | 2 | 3 | 4 {
   return 4;
 }
 
-export function formatStudyDuration(milliseconds: number): string {
+export function formatStudyDuration(
+  milliseconds: number,
+  language: AppLanguage = "english",
+): string {
   const totalMinutes = Math.floor(Math.max(0, milliseconds) / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  if (language === "hindi") {
+    return hours > 0 ? `${hours} घंटे ${minutes} मिनट` : `${totalMinutes} मिनट`;
+  }
   return hours > 0 ? `${hours}h ${minutes}m` : `${totalMinutes}m`;
 }
 
-export function formatStudyDate(dateKey: string): string {
+export function formatStudyDate(
+  dateKey: string,
+  language: AppLanguage = "english",
+): string {
   const date = readLocalDateKey(dateKey);
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(language === "hindi" ? "hi-IN" : "en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",

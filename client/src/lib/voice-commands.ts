@@ -1,3 +1,5 @@
+import { translate } from "./translations";
+
 export interface VoiceCommand {
   patterns: string[];
   action: string;
@@ -96,6 +98,25 @@ export const VOICE_COMMANDS: VoiceCommand[] = [
     description: "Move to next question",
     category: "quiz",
     requiresQuiz: true,
+  },
+  {
+    patterns: ["finish quiz", "finish", "समाप्त करो", "क्विज़ पूरा करो"],
+    action: "finish_quiz",
+    description: "Finish the quiz",
+    category: "quiz",
+    requiresQuiz: true,
+  },
+  {
+    patterns: ["yes", "हाँ"],
+    action: "confirm_yes",
+    description: "Confirm the current action",
+    category: "general",
+  },
+  {
+    patterns: ["no", "नहीं"],
+    action: "confirm_no",
+    description: "Cancel the current action",
+    category: "general",
   },
   {
     patterns: [
@@ -614,32 +635,7 @@ export class VoiceCommandProcessor {
   }
 
   getHelpText(language: "english" | "hindi" = "english"): string {
-    const categories = ["navigation", "quiz", "general", "accessibility"];
-    const helpSections: string[] = [];
-
-    if (language === "english") {
-      helpSections.push("Available voice commands:");
-
-      categories.forEach((category) => {
-        const commands = this.getCommandsByCategory(category);
-        if (commands.length > 0) {
-          helpSections.push(
-            `\n${category.charAt(0).toUpperCase() + category.slice(1)} commands:`,
-          );
-          commands.forEach((cmd) => {
-            helpSections.push(
-              `- Say "${cmd.patterns[0]}" to ${cmd.description.toLowerCase()}`,
-            );
-          });
-        }
-      });
-    } else {
-      helpSections.push(
-        "उपलब्ध वॉयस कमांड: मदद, क्विज़ शुरू करो, अगला सवाल, पिछला सवाल, छोड़ो, जमा करो, दोहराओ, समझाओ, निशान लगाओ, विकल्प ए/बी/सी/डी, होम, मेरी प्रगति, प्रोफ़ाइल, Exam Guide, हिंदी, अंग्रेज़ी।",
-      );
-    }
-
-    return helpSections.join("\n");
+    return translate("voice.helpText", language);
   }
 }
 

@@ -2,6 +2,7 @@ import type { QuizCategory } from "./question-bank";
 
 const QUIZ_CATEGORY_PHRASES: Readonly<Record<string, QuizCategory>> = {
   quant: "quant",
+  क्वांट: "quant",
   maths: "quant",
   गणित: "quant",
   reasoning: "reasoning",
@@ -15,6 +16,12 @@ const QUIZ_CATEGORY_PHRASES: Readonly<Record<string, QuizCategory>> = {
   "सामान्य ज्ञान": "general-awareness",
   mix: "mix",
   मिक्स: "mix",
+  cgl: "mix",
+  chsl: "mix",
+  mts: "mix",
+  सीजीएल: "mix",
+  सीएचएसएल: "mix",
+  एमटीएस: "mix",
 };
 
 export function getQuizCategoryVoiceCommand(

@@ -5,13 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import BottomNavigation from "@/components/layout/bottom-navigation";
 import TricolorHeader from "@/components/layout/tricolor-header";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTranslation } from "@/hooks/use-language";
 import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
 import { useAuth, getServerAttemptResult } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import {
   createQuizAttempt,
+  getQuestionDisplayContent,
   QUESTION_SUBJECTS,
   type QuizCategory,
 } from "@/lib/question-bank";
@@ -23,6 +24,8 @@ import {
 } from "@/lib/quiz-progress";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import {
+  getVoiceConfirmationResponse,
+  isGlobalVoiceCommand,
   getVoiceNavigationPath,
   isStopListeningCommand,
 } from "@/lib/voice-navigation";
@@ -49,6 +52,7 @@ function isQuizCategory(
 function QuizAttemptPage({ category }: { category: QuizCategory }) {
   const [, setLocation] = useLocation();
   const { language, setLanguage } = useLanguage();
+  const t = useTranslation();
   const { user, authenticatedFetch } = useAuth();
   const { speak, stop: stopSpeaking } = useTTS();
   const {
@@ -65,10 +69,32 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
     Array.from({ length: questions.length }, (): number | null => null),
   );
   const [showExplanation, setShowExplanation] = useState(false);
+  const [markedQuestions, setMarkedQuestions] = useState<boolean[]>(() =>
+    Array.from({ length: questions.length }, () => false),
+  );
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [pendingFinishAnswers, setPendingFinishAnswers] = useState<
+    readonly (number | null)[] | null
+  >(null);
 
   const currentQuestion = questions[questionIndex];
+  const displayContent = useMemo(
+    () => getQuestionDisplayContent(currentQuestion, language),
+    [currentQuestion, language],
+  );
   const selectedAnswer = answers[questionIndex];
   const isLastQuestion = questionIndex === questions.length - 1;
+  const isMarked = markedQuestions[questionIndex] ?? false;
+
+  const requestFinish = useCallback(
+    (finalAnswers: readonly (number | null)[]) => {
+      stopSpeaking();
+      setPendingFinishAnswers(finalAnswers);
+      setConfirmFinish(true);
+      speak(t("quiz.finishConfirm"), language);
+    },
+    [language, speak, stopSpeaking, t],
+  );
 
   const finishQuiz = useCallback(
     async (finalAnswers: readonly (number | null)[]) => {
@@ -106,24 +132,27 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
           } catch (error) {
             console.error("Could not synchronize quiz result:", error);
             toast({
-              title: "Result saved on this device",
-              description:
-                "The server could not synchronize this attempt. It will be retried after you sign in again.",
+              title: t("quiz.resultSavedLocalTitle"),
+              description: t("quiz.resultSavedLocalDescription"),
               variant: "destructive",
             });
           }
         }
         speak(
-          `Quiz complete. ${result.correct} correct, ${result.wrong} wrong, and ${result.skipped} skipped.`,
+          t("results.summary", {
+            total: result.totalQuestions,
+            correct: result.correct,
+            wrong: result.wrong,
+            skipped: result.skipped,
+          }),
           language,
         );
         setLocation("/results");
       } catch (error) {
         console.error("Could not save quiz progress:", error);
         toast({
-          title: "Progress could not be saved",
-          description:
-            "Your result was not saved on this device. Please try finishing again.",
+          title: t("quiz.saveFailedTitle"),
+          description: t("quiz.saveFailedDescription"),
           variant: "destructive",
         });
       }
@@ -135,19 +164,40 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
       questions,
       setLocation,
       speak,
+      t,
       user,
     ],
   );
 
   const advanceToNextQuestion = useCallback(() => {
     if (isLastQuestion) {
-      finishQuiz(answers);
+      requestFinish(answers);
       return;
     }
 
+    stopSpeaking();
     setQuestionIndex((index) => index + 1);
     setShowExplanation(false);
-  }, [answers, finishQuiz, isLastQuestion]);
+  }, [answers, isLastQuestion, requestFinish, stopSpeaking]);
+
+  const confirmFinishQuiz = useCallback(() => {
+    setConfirmFinish(false);
+    const finalAnswers = pendingFinishAnswers ?? answers;
+    setPendingFinishAnswers(null);
+    void finishQuiz(finalAnswers);
+  }, [answers, finishQuiz, pendingFinishAnswers]);
+
+  const toggleMarked = useCallback(() => {
+    setMarkedQuestions((current) => {
+      const updated = [...current];
+      updated[questionIndex] = !updated[questionIndex];
+      return updated;
+    });
+    speak(
+      isMarked ? t("quiz.unmarkedAnnouncement") : t("quiz.markedAnnouncement"),
+      language,
+    );
+  }, [isMarked, language, questionIndex, speak, t]);
 
   const skipCurrentQuestion = useCallback(() => {
     const updatedAnswers = [...answers];
@@ -155,13 +205,14 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
     setAnswers(updatedAnswers);
 
     if (isLastQuestion) {
-      finishQuiz(updatedAnswers);
+      requestFinish(updatedAnswers);
       return;
     }
 
+    stopSpeaking();
     setQuestionIndex((index) => index + 1);
     setShowExplanation(false);
-  }, [answers, finishQuiz, isLastQuestion, questionIndex]);
+  }, [answers, isLastQuestion, questionIndex, requestFinish, stopSpeaking]);
 
   const selectOption = useCallback(
     (optionIndex: number) => {
@@ -173,48 +224,67 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
 
       const optionLetter = String.fromCharCode(65 + optionIndex);
       speak(
-        `Selected option ${optionLetter}: ${currentQuestion.options[optionIndex]}`,
+        t("quiz.selectedOption", {
+          letter: optionLetter,
+          answer: displayContent.options[optionIndex] ?? "",
+        }),
         language,
       );
     },
-    [currentQuestion, language, questionIndex, speak],
+    [displayContent.options, language, questionIndex, speak, t],
   );
 
   const readQuestion = useCallback(() => {
-    const questionNumber =
-      language === "english"
-        ? `Question ${questionIndex + 1} of ${questions.length}`
-        : `प्रश्न ${questionIndex + 1} कुल ${questions.length} में से`;
-    const options = currentQuestion.options
+    const questionNumber = t("quiz.questionRead", {
+      current: questionIndex + 1,
+      total: questions.length,
+    });
+    const options = displayContent.options
       .map((option, index) => {
-        const label =
-          language === "english"
-            ? `Option ${String.fromCharCode(65 + index)}`
-            : `विकल्प ${String.fromCharCode(65 + index)}`;
+        const label = t("quiz.option", {
+          letter: String.fromCharCode(65 + index),
+        });
         return `${label}: ${option}`;
       })
       .join(". ");
 
     speak(
-      `${questionNumber}. ${currentQuestion.question}. ${options}.`,
+      `${questionNumber}. ${displayContent.question}. ${options}.`,
       language,
     );
-  }, [currentQuestion, language, questionIndex, questions.length, speak]);
+  }, [
+    displayContent.options,
+    displayContent.question,
+    language,
+    questionIndex,
+    questions.length,
+    speak,
+    t,
+  ]);
 
   const handleVoiceCommand = useCallback(
     (command: string) => {
+      if (confirmFinish) {
+        const response = getVoiceConfirmationResponse(command);
+        if (response === "yes") {
+          confirmFinishQuiz();
+          return;
+        }
+        if (response === "no") {
+          setConfirmFinish(false);
+          setPendingFinishAnswers(null);
+          speak(t("quiz.finishNo"), language);
+          return;
+        }
+      }
+
       const result = voiceCommandProcessor.processCommand(command, {
         inQuiz: true,
         currentLanguage: language,
       });
 
       if (!result) {
-        speak(
-          language === "english"
-            ? "Sorry, I did not understand that command. Say help for available commands."
-            : "क्षमा करें, मैं वह कमांड नहीं समझ पाया। मदद कहें।",
-          language,
-        );
+        speak(t("voice.unknown"), language);
         return;
       }
 
@@ -237,6 +307,12 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
         case "repeat_last":
           readQuestion();
           break;
+        case "mark_question":
+          toggleMarked();
+          break;
+        case "finish_quiz":
+          requestFinish(answers);
+          break;
         case "stop_listening":
           stopListening();
           stopSpeaking();
@@ -251,7 +327,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
           const option = result.parameters?.option;
           if (option && ["a", "b", "c", "d"].includes(option)) {
             const optionIndex = option.charCodeAt(0) - 97;
-            if (optionIndex < currentQuestion.options.length) {
+            if (optionIndex < displayContent.options.length) {
               selectOption(optionIndex);
             }
           }
@@ -259,17 +335,13 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
         }
         case "submit_answer":
         case "show_explanation":
+          stopSpeaking();
           if (selectedAnswer === null) {
-            speak(
-              language === "english"
-                ? "Choose an answer first, or say skip."
-                : "पहले उत्तर चुनें या छोड़ो कहें।",
-              language,
-            );
+            speak(t("quiz.chooseFirst"), language);
           } else {
             setShowExplanation(true);
             if (result.action === "show_explanation") {
-              speak(currentQuestion.explanation, language);
+              speak(displayContent.explanation, language);
             }
           }
           break;
@@ -282,6 +354,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
           break;
         case "previous_question":
           if (questionIndex > 0) {
+            stopSpeaking();
             setQuestionIndex((index) => index - 1);
             setShowExplanation(false);
           }
@@ -294,7 +367,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
           break;
         }
         case "download_pack":
-          speak("Pack downloads are not available in this version.", language);
+          speak(t("quiz.packDownloadUnavailable"), language);
           break;
         case "activate_ai":
           setLocation("/gyansarthi");
@@ -305,9 +378,12 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
     },
     [
       advanceToNextQuestion,
-      currentQuestion,
+      confirmFinish,
+      confirmFinishQuiz,
+      displayContent,
       language,
       questionIndex,
+      requestFinish,
       readQuestion,
       selectedAnswer,
       selectOption,
@@ -319,6 +395,8 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
       stopListening,
       stopSpeaking,
       showExplanation,
+      t,
+      toggleMarked,
     ],
   );
 
@@ -327,6 +405,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
       if (
         consumeRecognitionResult(result.id) &&
         !getVoiceNavigationPath(result.transcript) &&
+        !isGlobalVoiceCommand(result.transcript) &&
         !isStopListeningCommand(result.transcript)
       ) {
         handleVoiceCommand(result.transcript);
@@ -347,11 +426,18 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
       <div className="px-6 py-4 bg-card border-b border-border">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm font-medium">
-            Question {questionIndex + 1} of {questions.length}
+            {t("quiz.questionPosition", {
+              current: questionIndex + 1,
+              total: questions.length,
+            })}
           </span>
           <span className="text-sm text-muted-foreground">
             {Math.round(((questionIndex + 1) / questions.length) * 100)}%
-            Complete
+            {t("quiz.completePercent", {
+              percent: Math.round(
+                ((questionIndex + 1) / questions.length) * 100,
+              ),
+            })}
           </span>
         </div>
         <Progress
@@ -372,7 +458,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
               className={`mr-2 h-4 w-4 ${isListening ? "animate-pulse" : ""}`}
               aria-hidden="true"
             />
-            {isListening ? "Listening..." : "Voice"}
+            {isListening ? t("quiz.listening") : t("quiz.voice")}
           </Button>
           <Button
             size="sm"
@@ -381,7 +467,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
             data-testid="button-repeat-question"
           >
             <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-            Repeat
+            {t("quiz.repeat")}
           </Button>
         </div>
       </div>
@@ -393,11 +479,16 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
               className="text-lg font-semibold mb-4"
               data-testid="question-text"
             >
-              {currentQuestion.question}
+              {displayContent.question}
             </h1>
+            {isMarked ? (
+              <span className="mb-3 inline-block text-sm font-medium">
+                {t("quiz.marked")}
+              </span>
+            ) : null}
             {!showExplanation ? (
               <div className="space-y-3">
-                {currentQuestion.options.map((option, index) => (
+                {displayContent.options.map((option, index) => (
                   <Button
                     key={`${currentQuestion.id}-${index}`}
                     variant={selectedAnswer === index ? "default" : "secondary"}
@@ -415,13 +506,15 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
             ) : (
               <div className="space-y-4">
                 <div className="p-4 bg-muted rounded-lg">
-                  <h2 className="font-semibold mb-2">Explanation:</h2>
-                  <p>{currentQuestion.explanation}</p>
+                  <h2 className="font-semibold mb-2">
+                    {t("quiz.explanationHeading")}
+                  </h2>
+                  <p>{displayContent.explanation}</p>
                 </div>
                 <div className="p-4 bg-accent/10 rounded-lg">
                   <p className="font-medium">
-                    Correct Answer:{" "}
-                    {currentQuestion.options[currentQuestion.answer]}
+                    {t("quiz.correctAnswer")}{" "}
+                    {displayContent.options[currentQuestion.answer]}
                   </p>
                 </div>
               </div>
@@ -438,7 +531,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
                 data-testid="button-skip"
               >
                 <SkipForward className="mr-2 h-4 w-4" aria-hidden="true" />
-                Skip
+                {t("quiz.skip")}
               </Button>
               <Button
                 onClick={() => setShowExplanation(true)}
@@ -446,7 +539,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
                 data-testid="button-submit-answer"
               >
                 <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-                Submit
+                {t("quiz.submit")}
               </Button>
             </div>
           ) : (
@@ -456,7 +549,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
               data-testid="button-next-question"
             >
               <ArrowRight className="mr-2 h-4 w-4" aria-hidden="true" />
-              {isLastQuestion ? "Finish Quiz" : "Next Question"}
+              {isLastQuestion ? t("quiz.finish") : t("quiz.next")}
             </Button>
           )}
 
@@ -464,6 +557,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
             variant="secondary"
             className="w-full"
             onClick={() => {
+              stopSpeaking();
               setQuestionIndex((index) => Math.max(0, index - 1));
               setShowExplanation(false);
             }}
@@ -471,8 +565,42 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
             data-testid="button-previous"
           >
             <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Previous
+            {t("quiz.previous")}
           </Button>
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={toggleMarked}
+            aria-pressed={isMarked}
+            data-testid="button-mark-question"
+          >
+            {isMarked ? t("quiz.unmark") : t("quiz.markForReview")}
+          </Button>
+          {confirmFinish ? (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="rounded-md border p-3"
+            >
+              <p>{t("quiz.finishConfirm")}</p>
+              <p className="mt-2">{t("profile.confirmPrompt")}</p>
+              <div className="mt-3 flex gap-2">
+                <Button type="button" onClick={confirmFinishQuiz}>
+                  {t("profile.confirmYes")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setConfirmFinish(false);
+                    setPendingFinishAnswers(null);
+                  }}
+                >
+                  {t("profile.confirmNo")}
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </main>
       <BottomNavigation currentPage="quiz" />

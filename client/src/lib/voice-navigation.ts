@@ -1,9 +1,14 @@
 import type { AppLanguage } from "@/hooks/use-language";
+import { translate, type TranslationKey } from "@/lib/translations";
 
 const VOICE_NAVIGATION_PATHS: Readonly<Record<string, string>> = {
   home: "/",
   "go home": "/",
   "main menu": "/",
+  results: "/results",
+  "last result": "/results",
+  "new quiz": "/quiz",
+  "नया क्विज़": "/quiz",
   "start page": "/",
   होम: "/",
   "मुख्य पेज": "/",
@@ -30,8 +35,10 @@ const VOICE_NAVIGATION_PATHS: Readonly<Record<string, string>> = {
   विश्लेषण: "/analytics",
   profile: "/profile",
   settings: "/profile",
+  "audio settings": "/profile",
   preferences: "/profile",
   प्रोफ़ाइल: "/profile",
+  "ऑडियो सेटिंग्स": "/profile",
   guide: "/schedules",
   "exam guide": "/schedules",
   "exam schedule": "/schedules",
@@ -44,8 +51,8 @@ const VOICE_NAVIGATION_PATHS: Readonly<Record<string, string>> = {
 };
 
 const STOP_LISTENING_PHRASES = new Set([
-  "stop",
   "stop listening",
+  "stop",
   "quiet",
   "silence",
   "रुको",
@@ -53,20 +60,62 @@ const STOP_LISTENING_PHRASES = new Set([
   "स्टॉप",
 ]);
 
-const PAGE_NAMES: Readonly<Record<string, { english: string; hindi: string }>> =
-  {
-    "/": { english: "Home", hindi: "होम" },
-    "/quiz": { english: "Quiz", hindi: "क्विज़" },
-    "/results": { english: "Results", hindi: "परिणाम" },
-    "/lessons": { english: "Videos", hindi: "वीडियो" },
-    "/notes": { english: "Notes", hindi: "नोट्स" },
-    "/analytics": { english: "Stats", hindi: "आँकड़े" },
-    "/gyansarthi": { english: "GyanSarthi", hindi: "ज्ञान सारथी" },
-    "/schedules": { english: "Guide", hindi: "गाइड" },
-    "/profile": { english: "Profile", hindi: "प्रोफ़ाइल" },
-    "/login": { english: "Sign in", hindi: "साइन इन" },
-    "/register": { english: "Register", hindi: "रजिस्टर" },
-  };
+const GLOBAL_VOICE_ACTIONS: Readonly<Record<string, string>> = {
+  help: "help",
+  मदद: "help",
+  "where am i": "where",
+  "मैं कहाँ हूँ": "where",
+  "read page": "read",
+  "पेज पढ़ो": "read",
+  pause: "pause",
+  रोको: "pause",
+  resume: "resume",
+  "जारी रखो": "resume",
+  stop: "stop",
+  "बंद करो": "stop",
+  repeat: "repeat",
+  दोहराओ: "repeat",
+  faster: "faster",
+  तेज़: "faster",
+  slower: "slower",
+  धीरे: "slower",
+  "normal speed": "normal",
+  "सामान्य गति": "normal",
+  "scroll up": "scroll-up",
+  ऊपर: "scroll-up",
+  "scroll down": "scroll-down",
+  नीचे: "scroll-down",
+  back: "back",
+  वापस: "back",
+};
+
+const PAGE_NAME_KEYS: Readonly<Record<string, TranslationKey>> = {
+  "/": "voice.homeName",
+  "/quiz": "voice.quizName",
+  "/results": "results.title",
+  "/lessons": "voice.videosName",
+  "/notes": "voice.notesName",
+  "/analytics": "voice.statsName",
+  "/gyansarthi": "voice.gyansarthiName",
+  "/schedules": "voice.guideName",
+  "/profile": "voice.profileName",
+  "/login": "voice.loginName",
+  "/register": "voice.registerName",
+};
+
+const PAGE_HELP_KEYS: Readonly<Record<string, TranslationKey>> = {
+  "/": "voice.helpHome",
+  "/quiz": "voice.helpQuizSelection",
+  "/results": "voice.helpResults",
+  "/lessons": "voice.helpVideos",
+  "/notes": "voice.helpNotes",
+  "/analytics": "voice.helpStats",
+  "/gyansarthi": "voice.helpGyan",
+  "/schedules": "voice.helpGuide",
+  "/profile": "voice.helpProfile",
+  "/login": "voice.helpAuth",
+  "/register": "voice.helpAuth",
+};
 
 function normalizeVoicePhrase(phrase: string): string {
   return phrase
@@ -84,6 +133,23 @@ export function isStopListeningCommand(transcript: string): boolean {
   return STOP_LISTENING_PHRASES.has(normalizeVoicePhrase(transcript));
 }
 
+export function getGlobalVoiceAction(transcript: string): string | null {
+  return GLOBAL_VOICE_ACTIONS[normalizeVoicePhrase(transcript)] ?? null;
+}
+
+export function isGlobalVoiceCommand(transcript: string): boolean {
+  return getGlobalVoiceAction(transcript) !== null;
+}
+
+export function getVoiceConfirmationResponse(
+  transcript: string,
+): "yes" | "no" | null {
+  const phrase = normalizeVoicePhrase(transcript);
+  if (["yes", "हाँ", "हां"].includes(phrase)) return "yes";
+  if (["no", "नहीं"].includes(phrase)) return "no";
+  return null;
+}
+
 export function getListeningToggleAction(
   isListening: boolean,
 ): "start" | "stop" {
@@ -96,22 +162,23 @@ export function getPageAnnouncement(
   includeGyanSarthiSignIn = false,
 ): string {
   const route = pathname.startsWith("/quiz/") ? "/quiz" : pathname;
-  const page = PAGE_NAMES[route] ?? {
-    english: "Page",
-    hindi: "पेज",
-  };
-  const pageAnnouncement =
-    language === "hindi"
-      ? `आप ${page.hindi} पेज पर हैं। बोलने के लिए दो बार टैप करें।`
-      : `${page.english} page. Double tap to speak.`;
+  const page = translate(PAGE_NAME_KEYS[route] ?? "notFound.title", language);
+  const pageAnnouncement = translate("voice.pageAnnouncement", language, {
+    page,
+  });
   if (route !== "/gyansarthi" || !includeGyanSarthiSignIn) {
     return pageAnnouncement;
   }
-  const signInMessage =
-    language === "hindi"
-      ? "GyanSarthi का उपयोग करने के लिए कृपया साइन इन करें।"
-      : "Please sign in to use GyanSarthi.";
+  const signInMessage = translate("gyan.signInMessage", language);
   return `${pageAnnouncement} ${signInMessage}`;
+}
+
+export function getPageVoiceHelp(
+  pathname: string,
+  language: AppLanguage,
+): string {
+  const route = pathname.startsWith("/quiz/") ? "/quiz" : pathname;
+  return translate(PAGE_HELP_KEYS[route] ?? "voice.helpText", language);
 }
 
 export class PageAnnouncementTracker {

@@ -11,20 +11,14 @@ export default function VoiceStatus({
 }: VoiceStatusProps) {
   const getStatusMessage = () => {
     if (!isSupported) {
-      return currentLanguage === "english"
-        ? "Voice recognition not available in this browser"
-        : "इस ब्राउज़र में वॉयस रिकग्निशन उपलब्ध नहीं है";
+      return translate("voice.notAvailableStatus", currentLanguage);
     }
 
     if (isListening) {
-      return currentLanguage === "english"
-        ? "Listening for voice commands..."
-        : "वॉयस कमांड सुन रहा है...";
+      return translate("voice.listeningStatus", currentLanguage);
     }
 
-    return currentLanguage === "english"
-      ? "Voice commands active - Say 'Help' for available commands"
-      : "वॉयस कमांड सक्रिय - उपलब्ध कमांड के लिए 'मदद' कहें";
+    return translate("voice.activeStatus", currentLanguage);
   };
 
   const getStatusColor = () => {
@@ -59,3 +53,4 @@ export default function VoiceStatus({
     </div>
   );
 }
+import { translate } from "@/lib/translations";

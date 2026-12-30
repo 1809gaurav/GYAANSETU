@@ -4,6 +4,7 @@ import { getQuizCategoryVoiceCommand } from "../client/src/lib/quiz-voice-comman
 
 const cases = [
   ["quant", "quant"],
+  ["क्वांट", "quant"],
   ["maths", "quant"],
   ["गणित", "quant"],
   ["reasoning", "reasoning"],
@@ -17,6 +18,12 @@ const cases = [
   ["सामान्य ज्ञान", "general-awareness"],
   ["mix", "mix"],
   ["मिक्स", "mix"],
+  ["CGL", "mix"],
+  ["CHSL", "mix"],
+  ["MTS", "mix"],
+  ["सीजीएल", "mix"],
+  ["सीएचएसएल", "mix"],
+  ["एमटीएस", "mix"],
 ] as const;
 
 for (const [phrase, category] of cases) {

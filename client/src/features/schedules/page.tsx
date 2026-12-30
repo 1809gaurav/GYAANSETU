@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLanguage } from "@/hooks/use-language";
+import { useTranslation } from "@/hooks/use-language";
+import { useSpeechRecognition } from "@/hooks/use-speech";
 import { useTTS } from "@/hooks/use-tts";
+import {
+  getVoiceNavigationPath,
+  isGlobalVoiceCommand,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
 import { getSlideText } from "./exam-guide-schema";
 import { EXAM_GUIDE } from "./exam-guide-data";
 
@@ -21,7 +28,10 @@ function formatLastChecked(date: string): string {
 
 export default function Schedules() {
   const { language } = useLanguage();
+  const t = useTranslation();
   const { isSpeaking, isSupported, speak, stop } = useTTS();
+  const { recognitionResults, consumeRecognitionResult } =
+    useSpeechRecognition();
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [slideIndex, setSlideIndex] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -31,7 +41,10 @@ export default function Schedules() {
   );
   const currentSlide = selectedExam?.slides[slideIndex];
   const slidePosition = selectedExam
-    ? `Slide ${slideIndex + 1} of ${selectedExam.slides.length}`
+    ? t("guide.slidePosition", {
+        current: slideIndex + 1,
+        total: selectedExam.slides.length,
+      })
     : "";
 
   const goToSlide = useCallback(
@@ -124,18 +137,116 @@ export default function Schedules() {
     speak(text, language);
   };
 
+  useEffect(() => {
+    for (const result of recognitionResults) {
+      if (
+        !consumeRecognitionResult(result.id) ||
+        getVoiceNavigationPath(result.transcript) ||
+        isGlobalVoiceCommand(result.transcript) ||
+        isStopListeningCommand(result.transcript)
+      ) {
+        continue;
+      }
+
+      const command = result.transcript
+        .toLowerCase()
+        .trim()
+        .replace(/[.,!?।]/g, "")
+        .replace(/\s+/g, " ");
+      const examAlias = command.match(
+        /^(?:open\s+|खोलो\s+)?(cgl|chsl|mts|सीजीएल|सीएचएसएल|एमटीएस)(?:\s+खोलो)?$/,
+      );
+      if (examAlias) {
+        const exam = EXAM_GUIDE.exams.find((item) =>
+          new RegExp(
+            examAlias[1] === "cgl" || examAlias[1] === "सीजीएल"
+              ? "cgl"
+              : examAlias[1] === "chsl" || examAlias[1] === "सीएचएसएल"
+                ? "chsl"
+                : "mts",
+            "i",
+          ).test(item.id),
+        );
+        if (exam) {
+          openExam(exam.id);
+          speak(exam.name, language);
+        }
+        continue;
+      }
+
+      if (
+        command === "all exams" ||
+        command === "सभी परीक्षा" ||
+        command === "सभी परीक्षाएँ"
+      ) {
+        returnToExams();
+        speak(EXAM_GUIDE.exams.map((exam) => exam.name).join(". "), language);
+        continue;
+      }
+      if (command === "next" || command === "अगला") {
+        if (!selectedExam || slideIndex >= selectedExam.slides.length - 1) {
+          speak(t("common.commandUnavailable"), language);
+          continue;
+        }
+        goToSlide(slideIndex + 1);
+        continue;
+      }
+      if (command === "previous" || command === "पिछला") {
+        if (!selectedExam || slideIndex === 0) {
+          speak(t("common.commandUnavailable"), language);
+          continue;
+        }
+        goToSlide(slideIndex - 1);
+        continue;
+      }
+      if (command === "read all" || command === "सब पढ़ो") {
+        readAllSlides();
+        continue;
+      }
+      if (command === "read" || command === "पढ़ो") {
+        speakCurrentContent();
+        continue;
+      }
+      const slideMatch = command.match(/^(?:slide|स्लाइड)\s+(\d+)$/);
+      if (slideMatch) {
+        goToSlide(Number(slideMatch[1]) - 1);
+        continue;
+      }
+      if (command === "official website" || command === "आधिकारिक वेबसाइट") {
+        const opened = window.open(EXAM_GUIDE.officialSite, "_blank");
+        if (opened) opened.opener = null;
+        speak(
+          opened ? t("guide.websiteOpened") : t("guide.openBlocked"),
+          language,
+        );
+      }
+    }
+  }, [
+    consumeRecognitionResult,
+    goToSlide,
+    language,
+    openExam,
+    readAllSlides,
+    recognitionResults,
+    returnToExams,
+    slideIndex,
+    speak,
+    speakCurrentContent,
+    t,
+  ]);
+
   return (
     <div className="gyansetu-container">
       <TricolorHeader />
 
       <main className="flex-1 px-4 py-6 space-y-6 overflow-hidden flex flex-col">
         <div className="flex items-center justify-between px-2">
-          <h1 className="text-2xl font-bold">Exam Guide</h1>
+          <h1 className="text-2xl font-bold">{t("guide.title")}</h1>
           <Button
             size="icon"
             variant="ghost"
             onClick={speakCurrentContent}
-            aria-label="Read current Exam Guide content aloud"
+            aria-label={t("guide.readCurrent")}
             data-testid="button-speak-schedules-desc"
           >
             <Volume2 className="h-5 w-5" aria-hidden="true" />
@@ -143,13 +254,17 @@ export default function Schedules() {
         </div>
 
         <div className="px-2 text-sm text-muted-foreground">
-          <p>Last checked: {formatLastChecked(EXAM_GUIDE.lastChecked)}</p>
+          <p>
+            {t("guide.lastChecked", {
+              date: formatLastChecked(EXAM_GUIDE.lastChecked),
+            })}
+          </p>
           <a
             className="text-primary underline underline-offset-4"
             href={EXAM_GUIDE.officialSite}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Open the official SSC website in a new tab"
+            aria-label={t("guide.openOfficial")}
           >
             ssc.gov.in
           </a>
@@ -165,7 +280,7 @@ export default function Schedules() {
                   data-testid="button-back-to-exams"
                 >
                   <ChevronLeft aria-hidden="true" />
-                  All exams
+                  {t("guide.allExams")}
                 </Button>
 
                 <Card className="overflow-hidden">
@@ -209,7 +324,7 @@ export default function Schedules() {
                           data-testid="exam-guide-previous"
                         >
                           <ChevronLeft aria-hidden="true" />
-                          Previous
+                          {t("guide.previous")}
                         </Button>
                         <Button
                           size="icon"
@@ -221,7 +336,10 @@ export default function Schedules() {
                             )
                           }
                           disabled={!isSupported}
-                          aria-label={`Read ${selectedExam.name}, ${slidePosition}, aloud`}
+                          aria-label={t("guide.readSlide", {
+                            exam: selectedExam.name,
+                            position: slidePosition,
+                          })}
                           data-testid="exam-guide-read-slide"
                         >
                           <Play aria-hidden="true" />
@@ -234,7 +352,7 @@ export default function Schedules() {
                           }
                           data-testid="exam-guide-next"
                         >
-                          Next
+                          {t("guide.next")}
                           <ChevronRight aria-hidden="true" />
                         </Button>
                       </div>
@@ -246,7 +364,7 @@ export default function Schedules() {
                           data-testid="exam-guide-read-all"
                         >
                           <Play aria-hidden="true" />
-                          Read all
+                          {t("guide.readAll")}
                         </Button>
                         <Button
                           variant="outline"
@@ -255,7 +373,7 @@ export default function Schedules() {
                           data-testid="exam-guide-stop"
                         >
                           <Square aria-hidden="true" />
-                          Stop
+                          {t("guide.stop")}
                         </Button>
                       </div>
                     </CardContent>
@@ -277,10 +395,10 @@ export default function Schedules() {
                       </p>
                       <Button
                         onClick={() => openExam(exam.id)}
-                        aria-label={`Open ${exam.name} exam guide`}
+                        aria-label={t("guide.openExam", { exam: exam.name })}
                         data-testid={`exam-guide-open-${exam.id}`}
                       >
-                        Open guide
+                        {t("guide.open")}
                       </Button>
                     </CardContent>
                   </Card>
