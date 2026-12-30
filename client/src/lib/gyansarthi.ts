@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { apiUrl } from "./api";
+
+export const GYANSARTHI_SIGN_IN_MESSAGE = "Please sign in to use GyanSarthi.";
+export const GYANSARTHI_RETRY_MESSAGE = "Please try again later.";
+
+const responseSchema = z.object({ answer: z.string().min(1).max(600) });
+type AuthenticatedRequest = (
+  path: string,
+  options?: RequestInit,
+) => Promise<Response>;
+
+export async function askGyanSarthi(
+  question: string,
+  language: "english" | "hindi",
+  authenticatedRequest: AuthenticatedRequest,
+): Promise<string> {
+  const trimmedQuestion = question.trim();
+  if (!trimmedQuestion) {
+    throw new Error("A question is required.");
+  }
+  if (trimmedQuestion.length > 1000) {
+    throw new Error("Questions must be 1000 characters or fewer.");
+  }
+
+  let response: Response;
+  try {
+    response = await authenticatedRequest(apiUrl("/api/gyansarthi/ask"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: trimmedQuestion, language }),
+    });
+  } catch (error) {
+    if (error instanceof Error && /sign in/i.test(error.message)) {
+      throw new Error(GYANSARTHI_SIGN_IN_MESSAGE, { cause: error });
+    }
+    throw new Error(GYANSARTHI_RETRY_MESSAGE, { cause: error });
+  }
+
+  if (response.status === 401) {
+    throw new Error(GYANSARTHI_SIGN_IN_MESSAGE);
+  }
+  if (!response.ok) {
+    throw new Error(GYANSARTHI_RETRY_MESSAGE);
+  }
+
+  try {
+    const payload: unknown = await response.json();
+    return responseSchema.parse(payload).answer;
+  } catch (error) {
+    throw new Error(GYANSARTHI_RETRY_MESSAGE, { cause: error });
+  }
+}
