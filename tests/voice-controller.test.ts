@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   isGlobalVoiceShortcutAllowed,
+  isDuplicateMouseGestureAfterTouch,
   isPointerVoiceGestureAllowed,
   isVoiceShortcutKey,
   SpeechPauseGate,
@@ -32,6 +33,11 @@ test("J and F are listening shortcuts regardless of key case", () => {
   assert.equal(isVoiceShortcutKey("j"), true);
   assert.equal(isVoiceShortcutKey("F"), true);
   assert.equal(isVoiceShortcutKey("k"), false);
+});
+
+test("a synthesized mouse double click cannot toggle after the same touch gesture", () => {
+  assert.equal(isDuplicateMouseGestureAfterTouch(1000, 1200), true);
+  assert.equal(isDuplicateMouseGestureAfterTouch(1000, 1600), false);
 });
 
 test("speech pauses recognition and resumes only a previously requested session", () => {

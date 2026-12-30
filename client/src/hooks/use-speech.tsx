@@ -8,18 +8,22 @@ import {
   type ReactNode,
 } from "react";
 import { useLanguage } from "@/hooks/use-language";
+import { getListeningToggleAction } from "@/lib/voice-navigation";
 import {
   isGlobalVoiceShortcutAllowed,
+  isDuplicateMouseGestureAfterTouch,
   isPointerVoiceGestureAllowed,
   isVoiceShortcutKey,
   SPEECH_ENDED_EVENT,
   SPEECH_STARTED_EVENT,
   SpeechPauseGate,
+  VOICE_LISTENING_ENDED_EVENT,
+  VOICE_LISTENING_STARTED_EVENT,
   type VoiceShortcutTarget,
 } from "@/lib/voice-controller";
 import {
   appendRecognitionResults,
-  isNewRecognitionResult,
+  RecognitionResultClaims,
   type RecognitionResult,
 } from "@/lib/voice-results";
 
@@ -30,7 +34,11 @@ type SpeechRecognitionContextValue = {
   startListening: () => void;
   stopListening: () => void;
   isSupported: boolean;
-  consumeRecognitionResult: (resultId: number) => boolean;
+  consumeRecognitionResult: (
+    resultId: number,
+    consumer?: "page" | "navigation",
+  ) => boolean;
+  toggleListening: () => void;
 };
 
 const SpeechRecognitionContext =
@@ -74,7 +82,7 @@ export function SpeechRecognitionProvider({
   const startPendingRef = useRef(false);
   const isSpeakingRef = useRef(false);
   const resultIdRef = useRef(0);
-  const lastClaimedResultIdRef = useRef<number | null>(null);
+  const resultClaimsRef = useRef(new RecognitionResultClaims());
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pauseGateRef = useRef(new SpeechPauseGate());
 
@@ -86,6 +94,7 @@ export function SpeechRecognitionProvider({
   }, []);
 
   const stopListening = useCallback(() => {
+    const wasRequested = listeningRequestedRef.current;
     const shouldStopRecognition =
       isListeningRef.current || startPendingRef.current;
     listeningRequestedRef.current = false;
@@ -97,6 +106,9 @@ export function SpeechRecognitionProvider({
     }
     isListeningRef.current = false;
     setIsListening(false);
+    if (wasRequested) {
+      window.dispatchEvent(new Event(VOICE_LISTENING_ENDED_EVENT));
+    }
   }, [clearStopTimer]);
 
   const startRecognition = useCallback(() => {
@@ -140,6 +152,7 @@ export function SpeechRecognitionProvider({
 
     listeningRequestedRef.current = true;
     setError(null);
+    window.dispatchEvent(new Event(VOICE_LISTENING_STARTED_EVENT));
     if (
       isSpeakingRef.current ||
       ("speechSynthesis" in window && window.speechSynthesis.speaking)
@@ -152,13 +165,20 @@ export function SpeechRecognitionProvider({
     startRecognition();
   }, [armStopTimer, clearStopTimer, isSupported, startRecognition]);
 
-  const consumeRecognitionResult = useCallback((resultId: number) => {
-    if (!isNewRecognitionResult(lastClaimedResultIdRef.current, resultId)) {
-      return false;
+  const toggleListening = useCallback(() => {
+    if (getListeningToggleAction(listeningRequestedRef.current) === "stop") {
+      stopListening();
+    } else {
+      startListening();
     }
-    lastClaimedResultIdRef.current = resultId;
-    return true;
-  }, []);
+  }, [startListening, stopListening]);
+
+  const consumeRecognitionResult = useCallback(
+    (resultId: number, consumer: "page" | "navigation" = "page") => {
+      return resultClaimsRef.current.claim(resultId, consumer);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isSupported) return;
@@ -185,7 +205,8 @@ export function SpeechRecognitionProvider({
     };
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
-      if (recognitionRef.current !== recognition) return;
+      if (recognitionRef.current !== recognition || isSpeakingRef.current)
+        return;
 
       const newResults: RecognitionResult[] = [];
       for (
@@ -232,6 +253,7 @@ export function SpeechRecognitionProvider({
       listeningRequestedRef.current = false;
       pauseGateRef.current.cancel();
       clearStopTimer();
+      window.dispatchEvent(new Event(VOICE_LISTENING_ENDED_EVENT));
     };
 
     recognition.onend = () => {
@@ -297,6 +319,7 @@ export function SpeechRecognitionProvider({
     let lastVolumeUpTime = 0;
     let volumeUpTimer: ReturnType<typeof setTimeout> | null = null;
     let lastTapTime = 0;
+    let lastTouchToggleTime = Number.NEGATIVE_INFINITY;
 
     const isAllowed = (target: EventTarget | null, pointer: boolean) => {
       const descriptor = getShortcutTarget(target);
@@ -311,7 +334,7 @@ export function SpeechRecognitionProvider({
         return;
       if (!isAllowed(event.target, false)) return;
       if (isVoiceShortcutKey(event.key)) {
-        startListening();
+        toggleListening();
         return;
       }
 
@@ -325,13 +348,13 @@ export function SpeechRecognitionProvider({
 
       const now = Date.now();
       if (now - lastVolumeUpTime < 500) {
-        startListening();
+        toggleListening();
       }
       lastVolumeUpTime = now;
 
       if (event.key !== "ArrowUp" && !volumeUpTimer) {
         volumeUpTimer = setTimeout(() => {
-          startListening();
+          toggleListening();
           volumeUpTimer = null;
         }, 600);
       }
@@ -344,7 +367,11 @@ export function SpeechRecognitionProvider({
     };
 
     const handleDoubleClick = (event: MouseEvent) => {
-      if (isAllowed(event.target, true)) startListening();
+      if (!isAllowed(event.target, true)) return;
+      if (isDuplicateMouseGestureAfterTouch(lastTouchToggleTime, Date.now())) {
+        return;
+      }
+      toggleListening();
     };
 
     const handleTouchStart = (event: TouchEvent) => {
@@ -353,7 +380,10 @@ export function SpeechRecognitionProvider({
         return;
       }
       const now = Date.now();
-      if (now - lastTapTime < 300) startListening();
+      if (now - lastTapTime < 300) {
+        lastTouchToggleTime = now;
+        toggleListening();
+      }
       lastTapTime = now;
     };
 
@@ -369,7 +399,7 @@ export function SpeechRecognitionProvider({
       window.removeEventListener("touchstart", handleTouchStart);
       if (volumeUpTimer) clearTimeout(volumeUpTimer);
     };
-  }, [startListening]);
+  }, [toggleListening]);
 
   useEffect(
     () => () => {
@@ -391,6 +421,7 @@ export function SpeechRecognitionProvider({
         stopListening,
         isSupported,
         consumeRecognitionResult,
+        toggleListening,
       }}
     >
       {children}

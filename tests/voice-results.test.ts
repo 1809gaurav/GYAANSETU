@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   appendRecognitionResults,
   isNewRecognitionResult,
+  RecognitionResultClaims,
 } from "../client/src/lib/voice-results";
 
 test("keeps all final recognition results from one browser event", () => {
@@ -31,4 +32,13 @@ test("each recognition result id is processed once, including repeated phrases",
 
 test("an older recognition result cannot replay after a newer result", () => {
   assert.equal(isNewRecognitionResult(4, 3), false);
+});
+
+test("page and global navigation consumers each claim a result only once", () => {
+  const claims = new RecognitionResultClaims();
+
+  assert.equal(claims.claim(1, "page"), true);
+  assert.equal(claims.claim(1, "page"), false);
+  assert.equal(claims.claim(1, "navigation"), true);
+  assert.equal(claims.claim(1, "navigation"), false);
 });

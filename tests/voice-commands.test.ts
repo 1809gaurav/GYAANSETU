@@ -133,3 +133,13 @@ test("keeps Profile navigation available by voice", () => {
 
   assert.equal(result?.action, "navigate_profile");
 });
+
+test("recognizes global Videos and Notes navigation in English and Hindi", () => {
+  const processor = new VoiceCommandProcessor();
+
+  assert.equal(processor.processCommand("videos")?.action, "navigate_videos");
+  assert.equal(processor.processCommand("वीडियो")?.action, "navigate_videos");
+  assert.equal(processor.processCommand("notes")?.action, "navigate_notes");
+  assert.equal(processor.processCommand("नोट्स")?.action, "navigate_notes");
+  assert.equal(processor.processCommand("गाइड")?.action, "navigate_guide");
+});

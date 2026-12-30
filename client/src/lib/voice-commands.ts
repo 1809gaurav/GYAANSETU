@@ -50,13 +50,32 @@ export const VOICE_COMMANDS: VoiceCommand[] = [
     category: "navigation",
   },
   {
+    patterns: ["videos", "video", "video lessons", "वीडियो"],
+    action: "navigate_videos",
+    description: "Open video lessons",
+    category: "navigation",
+  },
+  {
+    patterns: ["notes", "note", "नोट्स", "नोट"],
+    action: "navigate_notes",
+    description: "Open study notes",
+    category: "navigation",
+  },
+  {
     patterns: ["profile", "settings", "preferences", "प्रोफ़ाइल"],
     action: "navigate_profile",
     description: "Open profile and settings",
     category: "navigation",
   },
   {
-    patterns: ["exam guide", "guide", "exam schedule", "schedules"],
+    patterns: [
+      "exam guide",
+      "guide",
+      "exam schedule",
+      "schedules",
+      "गाइड",
+      "परीक्षा गाइड",
+    ],
     action: "navigate_guide",
     description: "Open the exam guide",
     category: "navigation",

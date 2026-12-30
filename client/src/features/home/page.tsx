@@ -14,6 +14,10 @@ import { toast } from "@/hooks/use-toast";
 import type { ProgressStats } from "@shared/schema";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import {
+  getVoiceNavigationPath,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
+import {
   ChartNoAxesCombined,
   Globe,
   Languages,
@@ -34,6 +38,7 @@ export default function Home() {
     stopListening,
     isSupported: speechSupported,
     consumeRecognitionResult,
+    toggleListening,
   } = useSpeechRecognition();
   const progress = useProgress();
   const stats: ProgressStats = {
@@ -133,22 +138,15 @@ export default function Home() {
 
   useEffect(() => {
     for (const result of recognitionResults) {
-      if (consumeRecognitionResult(result.id)) {
+      if (
+        consumeRecognitionResult(result.id) &&
+        !getVoiceNavigationPath(result.transcript) &&
+        !isStopListeningCommand(result.transcript)
+      ) {
         handleVoiceCommand(result.transcript);
       }
     }
   }, [consumeRecognitionResult, handleVoiceCommand, recognitionResults]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const welcomeMessage =
-        currentLanguage === "english"
-          ? "Welcome to GyanSetu. Choose an SSC exam or start a quiz."
-          : "ज्ञानसेतु में आपका स्वागत है। एसएससी परीक्षा चुनें या क्विज़ शुरू करें।";
-      speak(welcomeMessage, currentLanguage);
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [currentLanguage, speak]);
 
   const startQuiz = () => {
     speak("Choose a subject to start your quiz.", currentLanguage);
@@ -201,10 +199,7 @@ export default function Home() {
 
         <VoiceCommands
           isListening={isListening}
-          onVoiceToggle={() => {
-            if (isListening) stopListening();
-            else startListening();
-          }}
+          onVoiceToggle={toggleListening}
           onRepeat={() =>
             speak(
               "Welcome to GyanSetu. Choose an SSC exam or start a quiz.",

@@ -23,6 +23,10 @@ import {
 } from "@/lib/quiz-progress";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
 import {
+  getVoiceNavigationPath,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
+import {
   ArrowLeft,
   ArrowRight,
   Check,
@@ -53,6 +57,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
     startListening,
     stopListening,
     consumeRecognitionResult,
+    toggleListening,
   } = useSpeechRecognition();
   const questions = useMemo(() => createQuizAttempt(category), [category]);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -319,7 +324,11 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
 
   useEffect(() => {
     for (const result of recognitionResults) {
-      if (consumeRecognitionResult(result.id)) {
+      if (
+        consumeRecognitionResult(result.id) &&
+        !getVoiceNavigationPath(result.transcript) &&
+        !isStopListeningCommand(result.transcript)
+      ) {
         handleVoiceCommand(result.transcript);
       }
     }
@@ -356,7 +365,7 @@ function QuizAttemptPage({ category }: { category: QuizCategory }) {
           <Button
             size="sm"
             variant={isListening ? "default" : "secondary"}
-            onClick={() => (isListening ? stopListening() : startListening())}
+            onClick={toggleListening}
             data-testid="button-voice-toggle"
           >
             <Mic

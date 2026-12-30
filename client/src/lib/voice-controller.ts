@@ -6,6 +6,8 @@ export type VoiceShortcutTarget = {
 
 export const SPEECH_STARTED_EVENT = "gyansetu-speech-started";
 export const SPEECH_ENDED_EVENT = "gyansetu-speech-ended";
+export const VOICE_LISTENING_STARTED_EVENT = "gyansetu-voice-listening-started";
+export const VOICE_LISTENING_ENDED_EVENT = "gyansetu-voice-listening-ended";
 
 export function isGlobalVoiceShortcutAllowed(
   pathname: string,
@@ -39,6 +41,13 @@ export function isPointerVoiceGestureAllowed(
 
 export function isVoiceShortcutKey(key: string): boolean {
   return key.toLowerCase() === "j" || key.toLowerCase() === "f";
+}
+
+export function isDuplicateMouseGestureAfterTouch(
+  lastTouchToggleTime: number,
+  now: number,
+): boolean {
+  return now - lastTouchToggleTime < 500;
 }
 
 export class SpeechPauseGate {

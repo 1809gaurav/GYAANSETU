@@ -1,101 +1,194 @@
-import { useState, useCallback, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { notifyReadAloudState } from "@/lib/study-stats";
+import { ReadAloudQueue } from "@/lib/read-aloud";
 import {
   SPEECH_ENDED_EVENT,
   SPEECH_STARTED_EVENT,
+  VOICE_LISTENING_ENDED_EVENT,
+  VOICE_LISTENING_STARTED_EVENT,
 } from "@/lib/voice-controller";
 
-// Define the speak function type for consistent usage across components
-export type SpeakFn = (text: string, language?: "english" | "hindi") => void;
+export type SpeakFn = (
+  text: string,
+  language?: "english" | "hindi",
+  options?: { onStart?: () => void },
+) => void;
 
-export function useTTS() {
+type TextToSpeechContextValue = {
+  speak: SpeakFn;
+  stop: () => void;
+  isSpeaking: boolean;
+  isSupported: boolean;
+};
+
+const TextToSpeechContext = createContext<TextToSpeechContextValue | null>(
+  null,
+);
+
+export function TextToSpeechProvider({ children }: { children: ReactNode }) {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const isSupported =
+    typeof window !== "undefined" && "speechSynthesis" in window;
+  const queueRef = useRef(new ReadAloudQueue());
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const languageRef = useRef<"english" | "hindi">("english");
+  const onStartRef = useRef<(() => void) | null>(null);
+  const startSentenceRef = useRef<(sentence: string) => void>(() => {});
+
+  const startSentence = useCallback((sentence: string) => {
+    const utterance = new SpeechSynthesisUtterance(sentence);
+    utterance.lang = languageRef.current === "hindi" ? "hi-IN" : "en-US";
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    utterance.onstart = () => {
+      if (currentUtteranceRef.current !== utterance) return;
+      setIsSpeaking(true);
+      notifyReadAloudState(true);
+      const onStart = onStartRef.current;
+      onStartRef.current = null;
+      onStart?.();
+    };
+
+    utterance.onend = () => {
+      if (currentUtteranceRef.current !== utterance) return;
+      const nextSentence = queueRef.current.advance();
+      if (nextSentence) {
+        startSentenceRef.current(nextSentence);
+        return;
+      }
+
+      currentUtteranceRef.current = null;
+      setIsSpeaking(false);
+      notifyReadAloudState(false);
+      window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
+    };
+
+    utterance.onerror = (event) => {
+      if (currentUtteranceRef.current !== utterance) return;
+      console.error("Speech synthesis error:", event.error);
+      queueRef.current.cancel();
+      currentUtteranceRef.current = null;
+      onStartRef.current = null;
+      setIsSpeaking(false);
+      notifyReadAloudState(false);
+      window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
+    };
+
+    currentUtteranceRef.current = utterance;
+    speechSynthesis.speak(utterance);
+  }, []);
+  startSentenceRef.current = startSentence;
+
+  const stop = useCallback(() => {
+    queueRef.current.cancel();
+    onStartRef.current = null;
+    if (isSupported) speechSynthesis.cancel();
+    currentUtteranceRef.current = null;
+    setIsSpeaking(false);
+    notifyReadAloudState(false);
+    window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
+  }, [isSupported]);
 
   const speak = useCallback(
-    (text: string, language: "english" | "hindi" = "english") => {
-      if (!("speechSynthesis" in window)) {
+    (
+      text: string,
+      language: "english" | "hindi" = "english",
+      options?: { onStart?: () => void },
+    ) => {
+      if (!isSupported) {
         console.warn("Speech synthesis not supported in this browser");
         return;
       }
 
-      // Stop any current speech
-      if (currentUtteranceRef.current) {
-        speechSynthesis.cancel();
-      }
+      if (currentUtteranceRef.current) speechSynthesis.cancel();
+      queueRef.current.cancel();
+      currentUtteranceRef.current = null;
+      setIsSpeaking(false);
+      notifyReadAloudState(false);
+
+      const firstSentence = queueRef.current.begin(
+        text.replace(/GyanSetu/gi, "Gyan Setu"),
+      );
+      if (!firstSentence) return;
+
+      languageRef.current = language;
+      onStartRef.current = options?.onStart ?? null;
       window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
+      startSentenceRef.current(firstSentence);
 
-      let processedText = text;
-      // Fix pronunciation of GyanSetu
-      processedText = processedText.replace(/GyanSetu/gi, "Gyan Setu");
-
-      const utterance = new SpeechSynthesisUtterance(processedText);
-
-      // Set language and voice properties
-      utterance.lang = language === "hindi" ? "hi-IN" : "en-US";
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-
-      // Prefetch/Warm up speech engine
-      if (speechSynthesis.speaking) {
-        speechSynthesis.cancel();
-      }
-
-      // Event handlers
-      utterance.onstart = () => {
-        if (currentUtteranceRef.current !== utterance) return;
-        setIsSpeaking(true);
-        notifyReadAloudState(true);
-      };
-
-      utterance.onend = () => {
-        if (currentUtteranceRef.current !== utterance) return;
-        setIsSpeaking(false);
-        currentUtteranceRef.current = null;
-        notifyReadAloudState(false);
-        window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
-      };
-
-      utterance.onerror = (event) => {
-        if (currentUtteranceRef.current !== utterance) return;
-        console.error("Speech synthesis error:", event.error);
-        setIsSpeaking(false);
-        currentUtteranceRef.current = null;
-        notifyReadAloudState(false);
-        window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
-      };
-
-      currentUtteranceRef.current = utterance;
-      speechSynthesis.speak(utterance);
-
-      // Update audio announcements div for screen readers
       const announcementElement = document.getElementById(
         "current-announcement",
       );
-      if (announcementElement) {
-        announcementElement.textContent = text;
-      }
+      if (announcementElement) announcementElement.textContent = text;
     },
-    [],
+    [isSupported],
   );
 
-  const stop = useCallback(() => {
-    if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
-      setIsSpeaking(false);
+  useEffect(() => {
+    const interruptForListening = () => {
+      if (!queueRef.current.interrupt()) return;
+      if (isSupported) speechSynthesis.cancel();
       currentUtteranceRef.current = null;
+      setIsSpeaking(false);
       notifyReadAloudState(false);
       window.dispatchEvent(new Event(SPEECH_ENDED_EVENT));
-    }
-  }, []);
+    };
 
-  const isSupported = "speechSynthesis" in window;
+    const resumeAfterListening = () => {
+      const sentence = queueRef.current.resume();
+      if (!sentence) return;
+      window.dispatchEvent(new Event(SPEECH_STARTED_EVENT));
+      startSentenceRef.current(sentence);
+    };
 
-  return {
-    speak: speak as SpeakFn,
-    stop,
-    isSpeaking,
-    isSupported,
-  };
+    window.addEventListener(
+      VOICE_LISTENING_STARTED_EVENT,
+      interruptForListening,
+    );
+    window.addEventListener(VOICE_LISTENING_ENDED_EVENT, resumeAfterListening);
+    return () => {
+      window.removeEventListener(
+        VOICE_LISTENING_STARTED_EVENT,
+        interruptForListening,
+      );
+      window.removeEventListener(
+        VOICE_LISTENING_ENDED_EVENT,
+        resumeAfterListening,
+      );
+    };
+  }, [isSupported]);
+
+  useEffect(
+    () => () => {
+      queueRef.current.cancel();
+      if (isSupported) speechSynthesis.cancel();
+    },
+    [isSupported],
+  );
+
+  return (
+    <TextToSpeechContext.Provider
+      value={{ speak, stop, isSpeaking, isSupported }}
+    >
+      {children}
+    </TextToSpeechContext.Provider>
+  );
+}
+
+export function useTTS(): TextToSpeechContextValue {
+  const context = useContext(TextToSpeechContext);
+  if (!context) {
+    throw new Error("useTTS must be used within TextToSpeechProvider");
+  }
+  return context;
 }

@@ -9,6 +9,10 @@ import { useSpeechRecognition } from "@/hooks/use-speech";
 import { QUESTION_SUBJECTS, type QuizCategory } from "@/lib/question-bank";
 import { getQuizCategoryVoiceCommand } from "@/lib/quiz-voice-commands";
 import { voiceCommandProcessor } from "@/lib/voice-commands";
+import {
+  getVoiceNavigationPath,
+  isStopListeningCommand,
+} from "@/lib/voice-navigation";
 import { Volume2 } from "lucide-react";
 
 const CATEGORY_LABELS: Record<QuizCategory, string> = {
@@ -40,7 +44,13 @@ export default function QuizSelectionPage() {
 
   useEffect(() => {
     for (const result of recognitionResults) {
-      if (!consumeRecognitionResult(result.id)) continue;
+      if (
+        !consumeRecognitionResult(result.id) ||
+        getVoiceNavigationPath(result.transcript) ||
+        isStopListeningCommand(result.transcript)
+      ) {
+        continue;
+      }
 
       const category = getQuizCategoryVoiceCommand(result.transcript);
       if (category) {
