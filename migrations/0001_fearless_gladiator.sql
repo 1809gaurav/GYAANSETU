@@ -1,0 +1,1 @@
+ALTER TABLE "quiz_attempts" ADD COLUMN "imported_unverified" boolean DEFAULT false NOT NULL;
