@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798605483707,
+      "tag": "0000_rare_warhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798606250534,
+      "tag": "0001_fearless_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798608588883,
+      "tag": "0002_wooden_power_pack",
+      "breakpoints": true
+    }
+  ]
+}
